@@ -10,6 +10,8 @@ import authRoutes from "./routes/auth.routes.js";
 import studentRoutes from "./routes/student.routes.js";
 import teacherRoutes from "./routes/teacher.routes.js";
 import attendanceRoutes from "./routes/attendance.routes.js";
+import classRoutes from "./routes/class.routes.js";
+import sectionRoutes from "./routes/section.routes.js";
 
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
@@ -38,7 +40,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/students", studentRoutes);
 app.use("/api/teachers", teacherRoutes);
 app.use("/api/attendance", attendanceRoutes);
-
+app.use("/api/classes", classRoutes);
+app.use("/api/sections", sectionRoutes);
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);
 

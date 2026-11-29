@@ -17,7 +17,14 @@ export const api = createApi({
             return headers;
         },
     }),
-    tagTypes: ["Auth", "Students", "Teachers", "Classes", "Attendance"],
+    tagTypes: [
+        "Auth",
+        "Students",
+        "Teachers",
+        "Classes",
+        "Sections",
+        "Attendance",
+    ],
     endpoints: (builder) => ({
         getHealth: builder.query<
             { success: boolean; message: string },
@@ -40,7 +47,17 @@ export const api = createApi({
             }),
             invalidatesTags: ["Students"],
         }),
+        // Classes
+        getClasses: builder.query<any, void>({
+            query: () => "/api/classes",
+            providesTags: ["Classes"],
+        }),
 
+        // Sections
+        getSections: builder.query<any, string>({
+            query: (classId) => `/api/sections?classId=${classId}`,
+            providesTags: ["Sections"],
+        }),
         // Teachers
         getTeachers: builder.query<any, void>({
             query: () => "/api/teachers",
@@ -112,6 +129,8 @@ export const {
     useGetHealthQuery,
 
     useGetStudentsQuery,
+    useGetClassesQuery,
+    useGetSectionsQuery,
     useCreateStudentMutation,
 
     useGetTeachersQuery,
@@ -123,4 +142,6 @@ export const {
     useGetAttendanceByDateQuery,
     useGetStudentAttendanceQuery,
     useUpdateAttendanceMutation,
+
+
 } = api;
