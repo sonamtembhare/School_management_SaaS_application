@@ -2,12 +2,16 @@
 "use client";
 
 import { useState } from "react";
+import { useGetStudentsQuery } from "@/lib/api";
 
 export default function StudentsPage() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("ALL");
+    const { data, isLoading, error } = useGetStudentsQuery();
 
+    console.log("Students API Response:", data);
+    console.log("Students API Error:", error);
     return (
         <div className="min-h-screen bg-slate-50 p-4 md:p-8">
 
@@ -170,32 +174,84 @@ export default function StudentsPage() {
                             </tr>
                         </thead>
 
+
                         <tbody>
-                            <tr>
-                                <td colSpan={7} className="px-6 py-20">
-                                    <div className="flex flex-col items-center justify-center">
-                                        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-3xl">
-                                            👨‍🎓
+                            {isLoading ? (
+                                <tr>
+                                    <td colSpan={7} className="px-6 py-12 text-center text-slate-500">
+                                        Loading students...
+                                    </td>
+                                </tr>
+                            ) : data?.data?.length > 0 ? (
+                                data.data.map((student: any) => (
+                                    <tr
+                                        key={student.id}
+                                        className="border-t border-slate-100 transition hover:bg-slate-50"
+                                    >
+                                        <td className="px-6 py-4 text-sm font-medium text-slate-700">
+                                            {student.admissionNumber}
+                                        </td>
+
+                                        <td className="px-6 py-4">
+                                            <p className="text-sm font-semibold text-slate-800">
+                                                {student.firstName} {student.lastName}
+                                            </p>
+                                        </td>
+
+                                        <td className="px-6 py-4 text-sm text-slate-600">
+                                            {student.className || "-"}
+                                        </td>
+
+                                        <td className="px-6 py-4 text-sm text-slate-600">
+                                            {student.sectionName || "-"}
+                                        </td>
+
+                                        <td className="px-6 py-4 text-sm text-slate-600">
+                                            {student.gender || "-"}
+                                        </td>
+
+                                        <td className="px-6 py-4">
+                                            <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
+                                                {student.status || "ACTIVE"}
+                                            </span>
+                                        </td>
+
+                                        <td className="px-6 py-4 text-right">
+                                            <button
+                                                className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-100"
+                                            >
+                                                View
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan={7} className="px-6 py-20 text-center">
+                                        <div className="flex flex-col items-center">
+                                            <div className="mb-4 text-4xl">👨‍🎓</div>
+
+                                            <h3 className="text-base font-semibold text-slate-700">
+                                                No students found
+                                            </h3>
+
+                                            <p className="mt-2 text-sm text-slate-400">
+                                                Student records will appear here once added.
+                                            </p>
+
+                                            <button
+                                                onClick={() => setIsModalOpen(true)}
+                                                className="mt-5 rounded-xl bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-600 hover:bg-blue-100"
+                                            >
+                                                + Add your first student
+                                            </button>
                                         </div>
-
-                                        <h3 className="text-base font-semibold text-slate-700">
-                                            No students found
-                                        </h3>
-
-                                        <p className="mt-2 max-w-sm text-center text-sm text-slate-400">
-                                            Student records will appear here once students are added to your school.
-                                        </p>
-
-                                        <button
-                                            onClick={() => setIsModalOpen(true)}
-                                            className="mt-5 rounded-xl bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-600 transition hover:bg-blue-100"
-                                        >
-                                            + Add your first student
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
+                                    </td>
+                                </tr>
+                            )}
                         </tbody>
+
+
                     </table>
                 </div>
 
