@@ -7,17 +7,31 @@ export default function ApiStatus() {
     const { data, isLoading, isError } = useGetHealthQuery();
 
     if (isLoading) {
-        return <p>Connecting to Backend...</p>;
+        return (
+            <div className="mt-5 rounded-lg border bg-card p-4 text-sm text-muted-foreground">
+                Connecting to backend...
+            </div>
+        );
     }
 
     if (isError) {
-        return <p>Backend connection failed.</p>;
+        return (
+            <div className="mt-5 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+                <h2 className="font-semibold text-destructive">
+                    Backend connection failed
+                </h2>
+            </div>
+        );
     }
 
     return (
-        <div className="mt-5 rounded-lg bg-green-100 p-4 text-green-800">
-            <h2 className="font-bold">Backend Status: Connected</h2>
-            <p>{data?.message}</p>
+        <div className="mt-5 rounded-lg border border-green-200 bg-green-50 p-4 dark:border-green-900 dark:bg-green-950">
+            <h2 className="font-semibold text-green-700 dark:text-green-400">
+                Backend Status: Connected
+            </h2>
+            <p className="mt-1 text-sm text-green-600 dark:text-green-300">
+                {data?.message}
+            </p>
         </div>
     );
 }

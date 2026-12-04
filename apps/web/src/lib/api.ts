@@ -47,6 +47,25 @@ export const api = createApi({
             }),
             invalidatesTags: ["Students"],
         }),
+        updateStudent: builder.mutation<
+            any,
+            { id: string; body: any }
+        >({
+            query: ({ id, body }) => ({
+                url: `/api/students/${id}`,
+                method: "PUT",
+                body,
+            }),
+            invalidatesTags: ["Students"],
+        }),
+
+        deleteStudent: builder.mutation<any, string>({
+            query: (id) => ({
+                url: `/api/students/${id}`,
+                method: "DELETE",
+            }),
+            invalidatesTags: ["Students"],
+        }),
         // Classes
         getClasses: builder.query<any, void>({
             query: () => "/api/classes",
@@ -132,7 +151,8 @@ export const {
     useGetClassesQuery,
     useGetSectionsQuery,
     useCreateStudentMutation,
-
+    useUpdateStudentMutation,
+    useDeleteStudentMutation,
     useGetTeachersQuery,
     useGetTeacherByIdQuery,
     useCreateTeacherMutation,

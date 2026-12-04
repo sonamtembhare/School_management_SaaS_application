@@ -178,9 +178,41 @@ export async function getStudents(req: Request, res: Response) {
                 admissionDate: students.admissionDate,
                 isActive: students.isActive,
                 createdAt: students.createdAt,
+                className: classes.name,
+                sectionName: sections.name,
             })
             .from(students)
+            .leftJoin(
+                studentEnrollments,
+                and(
+                    eq(studentEnrollments.studentId, students.id),
+                    eq(studentEnrollments.tenantId, req.user.tenantId)
+                )
+            )
+            .leftJoin(
+                academicSessions,
+                and(
+                    eq(academicSessions.id, studentEnrollments.academicSessionId),
+                    eq(academicSessions.isCurrent, true)
+                )
+            )
+            .leftJoin(
+                classes,
+                and(
+                    eq(classes.id, studentEnrollments.classId),
+                    eq(classes.tenantId, req.user.tenantId),
+                )
+            )
+            .leftJoin(
+                sections,
+                and(
+                    eq(sections.id, studentEnrollments.sectionId),
+                    eq(sections.tenantId, req.user.tenantId),
+                )
+            )
             .where(eq(students.tenantId, req.user.tenantId));
+
+        console.log("GET STUDENTS RESULT:", result);
 
         return res.status(200).json({
             success: true,
@@ -250,6 +282,7 @@ export async function getStudentById(req: Request, res: Response) {
         });
     }
 }
+
 export async function updateStudent(req: Request, res: Response) {
     try {
         if (!req.user?.tenantId) {
@@ -280,6 +313,8 @@ export async function updateStudent(req: Request, res: Response) {
             bloodGroup,
             address,
             admissionDate,
+            classId,
+            sectionId,
         } = req.body;
 
         const [existingStudent] = await db
@@ -321,6 +356,59 @@ export async function updateStudent(req: Request, res: Response) {
             )
             .returning();
 
+        if (classId !== undefined || sectionId !== undefined) {
+            const [currentSession] = await db
+                .select({ id: academicSessions.id })
+                .from(academicSessions)
+                .where(
+                    and(
+                        eq(academicSessions.tenantId, tenantId),
+                        eq(academicSessions.isCurrent, true)
+                    )
+                )
+                .limit(1);
+
+            if (!currentSession) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Current academic session not found",
+                });
+            }
+
+            const [enrollment] = await db
+                .select()
+                .from(studentEnrollments)
+                .where(
+                    and(
+                        eq(studentEnrollments.studentId, id),
+                        eq(studentEnrollments.tenantId, tenantId),
+                        eq(studentEnrollments.academicSessionId, currentSession.id)
+                    )
+                )
+                .limit(1);
+
+            if (!enrollment) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Student enrollment not found for current academic session",
+                });
+            }
+
+            await db
+                .update(studentEnrollments)
+                .set({
+                    ...(classId !== undefined && { classId }),
+                    ...(sectionId !== undefined && { sectionId }),
+                    updatedAt: new Date(),
+                })
+                .where(
+                    and(
+                        eq(studentEnrollments.id, enrollment.id),
+                        eq(studentEnrollments.tenantId, tenantId)
+                    )
+                );
+        }
+
         return res.status(200).json({
             success: true,
             message: "Student updated successfully",
@@ -335,6 +423,7 @@ export async function updateStudent(req: Request, res: Response) {
         });
     }
 }
+
 export async function deleteStudent(req: Request, res: Response) {
     try {
         if (!req.user?.tenantId) {

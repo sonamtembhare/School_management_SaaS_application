@@ -2,6 +2,10 @@
 import type { Metadata } from "next";
 import { StoreProvider } from "@/store/provider";
 import "./globals.css";
+import { Figtree } from "next/font/google";
+import { cn } from "@/lib/utils";
+
+const figtree = Figtree({subsets:['latin'],variable:'--font-sans'});
 
 export const metadata: Metadata = {
     title: "School Management SaaS",
@@ -14,7 +18,7 @@ export default function RootLayout({
     children: React.ReactNode;
 }>) {
     return (
-        <html lang="en">
+        <html lang="en" className={cn("font-sans", figtree.variable)}>
             <body>
                 <StoreProvider>{children}</StoreProvider>
             </body>
