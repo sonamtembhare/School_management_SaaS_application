@@ -24,6 +24,7 @@ export const api = createApi({
         "Classes",
         "Sections",
         "Attendance",
+        "StudentFees",
     ],
     endpoints: (builder) => ({
         getHealth: builder.query<
@@ -47,6 +48,7 @@ export const api = createApi({
             }),
             invalidatesTags: ["Students"],
         }),
+
         updateStudent: builder.mutation<
             any,
             { id: string; body: any }
@@ -66,6 +68,7 @@ export const api = createApi({
             }),
             invalidatesTags: ["Students"],
         }),
+
         // Classes
         getClasses: builder.query<any, void>({
             query: () => "/api/classes",
@@ -77,6 +80,7 @@ export const api = createApi({
             query: (classId) => `/api/sections?classId=${classId}`,
             providesTags: ["Sections"],
         }),
+
         // Teachers
         getTeachers: builder.query<any, void>({
             query: () => "/api/teachers",
@@ -141,27 +145,55 @@ export const api = createApi({
             }),
             invalidatesTags: ["Attendance"],
         }),
+        getFeeStructures: builder.query<any, void>({
+            query: () => "/api/fees/structures",
+        }),
+        // Student Fees
+        getStudentFeeAssignments: builder.query<any, void>({
+            query: () => "/api/student-fees",
+            providesTags: ["StudentFees"],
+        }),
+
+        createStudentFeeAssignment: builder.mutation<any, any>({
+            query: (body) => ({
+                url: "/api/student-fees",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["StudentFees"],
+        }),
     }),
 });
 
 export const {
     useGetHealthQuery,
 
+    // Students
     useGetStudentsQuery,
-    useGetClassesQuery,
-    useGetSectionsQuery,
     useCreateStudentMutation,
     useUpdateStudentMutation,
     useDeleteStudentMutation,
+
+    // Classes
+    useGetClassesQuery,
+
+    // Sections
+    useGetSectionsQuery,
+
+    // Teachers
     useGetTeachersQuery,
     useGetTeacherByIdQuery,
     useCreateTeacherMutation,
     useUpdateTeacherMutation,
 
+    // Attendance
     useCreateAttendanceMutation,
     useGetAttendanceByDateQuery,
     useGetStudentAttendanceQuery,
     useUpdateAttendanceMutation,
 
-
+    // Student Fees
+    useGetFeeStructuresQuery,
+    useGetStudentFeeAssignmentsQuery,
+    useCreateStudentFeeAssignmentMutation,
 } = api;

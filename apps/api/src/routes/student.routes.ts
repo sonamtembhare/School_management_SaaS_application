@@ -7,8 +7,11 @@ import {
     getStudentById,
     updateStudent,
     deleteStudent,
-} from "../controllers/student.controller.js";
+    uploadStudentDocumentsController,
+    getStudentDocumentController,
 
+} from "../controllers/student.controller.js";
+import { uploadStudentDocuments } from "../middleware/upload.middleware.js";
 import { authMiddleware } from "../middleware/auth.middleware.js";
 import { authorizePermissions } from "../middleware/permission.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
@@ -35,7 +38,12 @@ router.get(
     authorizePermissions("student:read"),
     getStudents
 );
-
+router.post(
+    "/:id/documents",
+    authorizePermissions("student:update"),
+    uploadStudentDocuments,
+    uploadStudentDocumentsController
+);
 // Get student by ID
 router.get(
     "/:id",
@@ -49,6 +57,11 @@ router.put(
     authorizePermissions("student:update"),
     validate(updateStudentSchema),
     updateStudent
+);
+router.get(
+    "/:id/documents/:documentType",
+    authorizePermissions("student:read"),
+    getStudentDocumentController
 );
 
 // Delete student

@@ -20,6 +20,8 @@ import {
     MapPin,
     Hash,
     VenusAndMars,
+    Upload,
+    ExternalLink,
 } from "lucide-react";
 import { Trash2 } from "lucide-react";
 import {
@@ -75,6 +77,13 @@ export default function StudentsPage() {
         useDeleteStudentMutation();
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("ALL");
+    const [documentFiles, setDocumentFiles] = useState<{
+        aadhaarDocument?: File;
+        birthCertificate?: File;
+        studentPhoto?: File;
+    }>({});
+    const [isUploadingDocuments, setIsUploadingDocuments] = useState(false);
+    const [documentMessage, setDocumentMessage] = useState("");
 
     const initialForm = {
         admissionNumber: "",
@@ -91,7 +100,7 @@ export default function StudentsPage() {
 
     const [form, setForm] = useState(initialForm);
 
-    const { data, isLoading, error } = useGetStudentsQuery();
+    const { data, isLoading, error, refetch } = useGetStudentsQuery();
     const { data: classesData, isLoading: isClassesLoading } =
         useGetClassesQuery();
 
@@ -274,6 +283,131 @@ export default function StudentsPage() {
     ];
 
     const isSubmitting = isSaving || isUpdating;
+
+    const handleDocumentFileChange = (
+        field: "aadhaarDocument" | "birthCertificate" | "studentPhoto",
+        file?: File
+    ) => {
+        setDocumentFiles((previous) => ({
+            ...previous,
+            [field]: file,
+        }));
+        setDocumentMessage("");
+    };
+
+    const handleUploadDocuments = async () => {
+        if (!selectedStudent?.id) return;
+
+        const formData = new FormData();
+        if (documentFiles.aadhaarDocument) {
+            formData.append("aadhaarDocument", documentFiles.aadhaarDocument);
+        }
+        if (documentFiles.birthCertificate) {
+            formData.append("birthCertificate", documentFiles.birthCertificate);
+        }
+        if (documentFiles.studentPhoto) {
+            formData.append("studentPhoto", documentFiles.studentPhoto);
+        }
+
+        if (
+            !documentFiles.aadhaarDocument &&
+            !documentFiles.birthCertificate &&
+            !documentFiles.studentPhoto
+        ) {
+            setDocumentMessage("Please select at least one document.");
+            return;
+        }
+
+        const token = localStorage.getItem("accessToken");
+        if (!token) {
+            setDocumentMessage("Please login again. Access token is missing.");
+            return;
+        }
+
+        setIsUploadingDocuments(true);
+        setDocumentMessage("");
+
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+            const response = await fetch(
+                `${apiUrl}/api/students/${selectedStudent.id}/documents`,
+                {
+                    method: "POST",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                    body: formData,
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || "Document upload failed.");
+            }
+
+            setSelectedStudent((previous: any) => ({
+                ...previous,
+                ...result.data,
+            }));
+            setDocumentFiles({});
+            setDocumentMessage("Student documents uploaded successfully.");
+            await refetch();
+        } catch (error) {
+            console.error("Upload student documents error:", error);
+            setDocumentMessage(
+                error instanceof Error ? error.message : "Document upload failed."
+            );
+        } finally {
+            setIsUploadingDocuments(false);
+        }
+    };
+
+    const handleViewDocument = async (
+        documentType: "aadhaar" | "birth-certificate" | "photo"
+    ) => {
+        if (!selectedStudent?.id) return;
+
+        const newTab = window.open("about:blank", "_blank");
+        const token = localStorage.getItem("accessToken");
+
+        if (!token) {
+            newTab?.close();
+            setDocumentMessage("Please login again. Access token is missing.");
+            return;
+        }
+
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+            const response = await fetch(
+                `${apiUrl}/api/students/${selectedStudent.id}/documents/${documentType}`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success || !result.data?.url) {
+                throw new Error(result.message || "Unable to open this document.");
+            }
+
+            if (newTab) {
+                newTab.location.href = result.data.url;
+            } else {
+                window.location.href = result.data.url;
+            }
+        } catch (error) {
+            newTab?.close();
+            console.error("View student document error:", error);
+            setDocumentMessage(
+                error instanceof Error ? error.message : "Unable to open this document."
+            );
+        }
+    };
+
 
 
     return (
@@ -549,6 +683,73 @@ export default function StudentsPage() {
                                     </div>
                                 </div>
                             </div>
+
+                            <div className="border-t pt-5">
+                                <h3 className="mb-4 text-sm font-semibold text-primary">
+                                    Student Documents
+                                </h3>
+
+                                <div className="space-y-4">
+                                    <DocumentField
+                                        label="Aadhaar Card"
+                                        file={documentFiles.aadhaarDocument}
+                                        uploaded={Boolean(selectedStudent.aadhaarDocumentKey)}
+                                        onFileChange={(file) =>
+                                            handleDocumentFileChange("aadhaarDocument", file)
+                                        }
+                                        onView={() => handleViewDocument("aadhaar")}
+                                    />
+                                    <DocumentField
+                                        label="Birth Certificate"
+                                        file={documentFiles.birthCertificate}
+                                        uploaded={Boolean(selectedStudent.birthCertificateKey)}
+                                        onFileChange={(file) =>
+                                            handleDocumentFileChange("birthCertificate", file)
+                                        }
+                                        onView={() => handleViewDocument("birth-certificate")}
+                                    />
+                                    <DocumentField
+                                        label="Student Photo"
+                                        file={documentFiles.studentPhoto}
+                                        uploaded={Boolean(selectedStudent.studentPhotoKey)}
+                                        onFileChange={(file) =>
+                                            handleDocumentFileChange("studentPhoto", file)
+                                        }
+                                        onView={() => handleViewDocument("photo")}
+                                    />
+
+                                    <p className="text-xs text-muted-foreground">
+                                        Supported formats: PDF, JPG and PNG. Maximum file size: 10 MB.
+                                    </p>
+
+                                    {documentMessage && (
+                                        <p className="text-sm text-muted-foreground">
+                                            {documentMessage}
+                                        </p>
+                                    )}
+
+                                    <Button
+                                        type="button"
+                                        onClick={handleUploadDocuments}
+                                        disabled={
+                                            isUploadingDocuments ||
+                                            (!documentFiles.aadhaarDocument &&
+                                                !documentFiles.birthCertificate &&
+                                                !documentFiles.studentPhoto)
+                                        }
+                                        className="w-full sm:w-auto"
+                                    >
+                                        {isUploadingDocuments ? (
+                                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                        ) : (
+                                            <Upload className="mr-2 h-4 w-4" />
+                                        )}
+                                        {isUploadingDocuments
+                                            ? "Uploading..."
+                                            : "Upload Selected Documents"}
+                                    </Button>
+                                </div>
+                            </div>
                         </div>
                     )}
 
@@ -729,6 +930,55 @@ export default function StudentsPage() {
 
 }
 
+function DocumentField({
+    label,
+    file,
+    uploaded,
+    onFileChange,
+    onView,
+}: {
+    label: string;
+    file?: File;
+    uploaded: boolean;
+    onFileChange: (file?: File) => void;
+    onView: () => void;
+}) {
+    return (
+        <div className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-medium">{label}</p>
+                    <Badge variant={uploaded ? "default" : "secondary"}>
+                        {uploaded ? "Uploaded" : "Not uploaded"}
+                    </Badge>
+                </div>
+                <Input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                    onChange={(event) => onFileChange(event.target.files?.[0])}
+                    className="cursor-pointer"
+                />
+                {file && (
+                    <p className="wrap-break-word text-xs text-muted-foreground">
+                        Selected: {file.name}
+                    </p>
+                )}
+            </div>
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onView}
+                disabled={!uploaded}
+                className="shrink-0"
+            >
+                <ExternalLink className="mr-2 h-4 w-4" />
+                View
+            </Button>
+        </div>
+    );
+}
+
 function FormField({
     label,
     children,
@@ -759,7 +1009,7 @@ function Detail({
                 {icon}
                 {label}
             </p>
-            <p className="break-words text-sm font-medium">
+            <p className="wrap-break-words text-sm font-medium">
                 {value || "-"}
             </p>
         </div>

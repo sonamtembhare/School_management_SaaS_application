@@ -34,3 +34,4 @@ export * from "./homework.js";
 export * from "./announcements.js";
 export * from "./notifications.js";
 export * from "./audit-logs.js";
+export * from "./student-fee-assignments.js";

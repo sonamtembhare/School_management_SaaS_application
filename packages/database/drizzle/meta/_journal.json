@@ -8,6 +8,13 @@
       "when": 1795603459630,
       "tag": "0000_loud_tigra",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796467253789,
+      "tag": "0001_ordinary_thor",
+      "breakpoints": true
     }
   ]
 }
