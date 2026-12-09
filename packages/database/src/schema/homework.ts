@@ -50,6 +50,10 @@ export const homework = pgTable("homework", {
 
     attachmentUrl: text("attachment_url"),
 
+    status: varchar("status", { length: 30 })
+        .notNull()
+        .default("published"),
+
     createdAt: timestamp("created_at").defaultNow().notNull(),
 
     updatedAt: timestamp("updated_at").defaultNow().notNull(),

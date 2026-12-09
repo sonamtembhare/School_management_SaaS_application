@@ -14,6 +14,11 @@ import classRoutes from "./routes/class.routes.js";
 import sectionRoutes from "./routes/section.routes.js";
 import feeRoutes from "./routes/fee.routes.js";
 import studentFeeRoutes from "./routes/student-fee.routes.js";
+import examRoutes from "./routes/exam.routes.js";
+import homeworkRoutes from "./routes/homework.routes.js";
+import timetableRoutes from "./routes/timetable.routes.js";
+import dashboardRoutes from "./routes/dashboard.routes.js";
+import superAdminRoutes from "./routes/super-admin.routes.js";
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 
@@ -45,13 +50,19 @@ app.use("/api/classes", classRoutes);
 app.use("/api/sections", sectionRoutes);
 app.use("/api/fees", feeRoutes);
 app.use("/api/student-fees", studentFeeRoutes);
+app.use("/api/exams", examRoutes);
+app.use("/api/homework", homeworkRoutes);
+app.use("/api/timetable", timetableRoutes);
+app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/super-admin", superAdminRoutes);
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);
-
 const PORT = Number(process.env.PORT) || 5000;
 
-app.listen(PORT, () => {
-    console.log(`API running on port ${PORT}`);
-});
+if (!process.env.VERCEL) {
+    app.listen(PORT, () => {
+        console.log(`API running on port ${PORT}`);
+    });
+}
 
 export default app;

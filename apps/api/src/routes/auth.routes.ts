@@ -13,7 +13,7 @@ const router = Router();
 router.post("/register", register);
 router.post("/login", login);
 router.post("/refresh", refresh);
-router.post("/logout", logout);
+router.post("/logout", authMiddleware, logout);
 router.get("/me", authMiddleware, getMe);
 
 

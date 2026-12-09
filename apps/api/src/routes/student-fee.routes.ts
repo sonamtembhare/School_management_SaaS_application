@@ -5,11 +5,19 @@ import { authorizePermissions } from "../middleware/permission.middleware.js";
 import {
     getStudentFeeAssignments,
     createStudentFeeAssignment,
+    collectStudentFeePayment,
+    getStudentFeePayments,
 } from "../controllers/student-fee.controller.js";
 
 const router = Router();
 
 router.use(authMiddleware);
+
+router.get(
+    "/payments",
+    authorizePermissions("fee:read"),
+    getStudentFeePayments
+);
 
 router.get(
     "/",
@@ -21,6 +29,12 @@ router.post(
     "/",
     authorizePermissions("fee:create"),
     createStudentFeeAssignment
+);
+
+router.post(
+    "/:id/payments",
+    authorizePermissions("fee:create"),
+    collectStudentFeePayment
 );
 
 export default router;

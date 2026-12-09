@@ -6,46 +6,64 @@ import {
     date,
     text,
     timestamp,
+    unique,
+    index,
 } from "drizzle-orm/pg-core";
 import { tenants } from "./tenants.js";
 import { students } from "./students.js";
 import { feeStructures } from "./fee-structures.js";
 import { users } from "./users.js";
+import { studentFeeAssignments } from "./student-fee-assignments.js";
 
-export const feePayments = pgTable("fee_payments", {
-    id: uuid("id").defaultRandom().primaryKey(),
+export const feePayments = pgTable(
+    "fee_payments",
+    {
+        id: uuid("id").defaultRandom().primaryKey(),
 
-    tenantId: uuid("tenant_id")
-        .notNull()
-        .references(() => tenants.id, { onDelete: "cascade" }),
+        tenantId: uuid("tenant_id")
+            .notNull()
+            .references(() => tenants.id, { onDelete: "cascade" }),
 
-    studentId: uuid("student_id")
-        .notNull()
-        .references(() => students.id),
+        studentFeeAssignmentId: uuid("student_fee_assignment_id")
+            .notNull()
+            .references(() => studentFeeAssignments.id, {
+                onDelete: "cascade",
+            }),
 
-    feeStructureId: uuid("fee_structure_id")
-        .notNull()
-        .references(() => feeStructures.id),
+        studentId: uuid("student_id")
+            .notNull()
+            .references(() => students.id),
 
-    amount: numeric("amount", {
-        precision: 10,
-        scale: 2,
-    }).notNull(),
-    paymentMethod: varchar("payment_method", { length: 50 }).notNull(),
+        feeStructureId: uuid("fee_structure_id")
+            .notNull()
+            .references(() => feeStructures.id),
 
-    transactionReference: varchar("transaction_reference", {
-        length: 255,
-    }),
+        amount: numeric("amount", {
+            precision: 10,
+            scale: 2,
+        }).notNull(),
+        paymentMethod: varchar("payment_method", { length: 50 }).notNull(),
 
-    paymentDate: date("payment_date").notNull(),
+        transactionReference: varchar("transaction_reference", {
+            length: 255,
+        }),
 
-    status: varchar("status", { length: 30 }).notNull().default("pending"),
+        paymentDate: date("payment_date").notNull(),
 
-    remarks: text("remarks"),
+        status: varchar("status", { length: 30 }).notNull().default("pending"),
 
-    receivedBy: uuid("received_by").references(() => users.id),
+        remarks: text("remarks"),
 
-    createdAt: timestamp("created_at").defaultNow().notNull(),
+        receivedBy: uuid("received_by").references(() => users.id),
 
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+        createdAt: timestamp("created_at").defaultNow().notNull(),
+
+        updatedAt: timestamp("updated_at").defaultNow().notNull(),
+    },
+    (table) => [
+        unique().on(table.tenantId, table.transactionReference),
+        index("fee_payments_student_fee_assignment_id_idx").on(
+            table.studentFeeAssignmentId
+        ),
+    ]
+);

@@ -9,6 +9,8 @@ dotenv.config({
 import { eq, and } from "drizzle-orm";
 import { createDatabase } from "./client.js";
 import { permissions } from "./schema/permissions.js";
+import { rolePermissions } from "./schema/role-permissions.js";
+import { roles } from "./schema/roles.js";
 import { defaultPermissions } from "./constants/permission.js";
 import { tenants } from "./schema/tenants.js";
 import { academicSessions } from "./schema/academic-sessions.js";
@@ -61,6 +63,53 @@ async function seed() {
         });
 
     console.log("Default permissions prepared");
+
+    // Grant every default permission to existing SCHOOL_OWNER roles.
+    // Registration does this for new schools; keeping it idempotent here
+    // ensures existing owners receive newly added permissions.
+    const ownerRoles = await db
+        .select({ id: roles.id, tenantId: roles.tenantId })
+        .from(roles)
+        .where(eq(roles.name, "SCHOOL_OWNER"));
+
+    const permissionRecords = await db
+        .select({
+            id: permissions.id,
+            name: permissions.name,
+        })
+        .from(permissions);
+
+    const defaultPermissionNames = new Set<string>(
+        defaultPermissions.map((permission) => permission.name)
+    );
+
+    const defaultPermissionRecords = permissionRecords.filter(
+        (permission) => defaultPermissionNames.has(permission.name)
+    );
+
+    if (
+        ownerRoles.length > 0 &&
+        defaultPermissionRecords.length > 0
+    ) {
+        await db
+            .insert(rolePermissions)
+            .values(
+                ownerRoles.flatMap((role) =>
+                    defaultPermissionRecords.map((permission) => ({
+                        roleId: role.id,
+                        permissionId: permission.id,
+                    }))
+                )
+            )
+            .onConflictDoNothing({
+                target: [
+                    rolePermissions.roleId,
+                    rolePermissions.permissionId,
+                ],
+            });
+    }
+
+    console.log("SCHOOL_OWNER permissions prepared");
 
     // Create Classes 1 to 10
     for (let i = 1; i <= 10; i++) {

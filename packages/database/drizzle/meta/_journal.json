@@ -15,6 +15,34 @@
       "when": 1796467253789,
       "tag": "0001_ordinary_thor",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796491870769,
+      "tag": "0002_absurd_maginty",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796493554539,
+      "tag": "0003_glorious_northstar",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796536108420,
+      "tag": "0004_parched_stark_industries",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796537555623,
+      "tag": "0005_graceful_silvermane",
+      "breakpoints": true
     }
   ]
 }

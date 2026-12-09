@@ -31,6 +31,7 @@ export * from "./marks.js";
 export * from "./report-cards.js";
 
 export * from "./homework.js";
+export * from "./timetable-entries.js";
 export * from "./announcements.js";
 export * from "./notifications.js";
 export * from "./audit-logs.js";

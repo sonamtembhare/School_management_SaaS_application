@@ -133,6 +133,7 @@ export async function register(
             const payload = {
                 userId: user.id,
                 tenantId: tenant.id,
+                role: "SCHOOL_OWNER",
             };
 
             const accessToken = generateAccessToken(payload);
@@ -190,12 +191,33 @@ export async function login(
         const normalizedEmail = email.toLowerCase().trim();
 
         const [user] = await db
-            .select()
+            .select({
+                id: users.id,
+                email: users.email,
+                name: users.name,
+                passwordHash: users.passwordHash,
+                tenantId: users.tenantId,
+                isActive: users.isActive
+            })
             .from(users)
             .where(eq(users.email, normalizedEmail))
             .limit(1);
 
-        if (!user || !user.isActive) {
+        if (!user.isActive) {
+            return res.status(403).json({
+                success: false,
+                message: "Your account is inactive. Please contact your administrator.",
+            });
+        }
+
+        // Check if associated tenant is active
+        const [tenant] = await db
+            .select({ isActive: tenants.isActive })
+            .from(tenants)
+            .where(eq(tenants.id, user.tenantId as string))
+            .limit(1);
+
+        if (!tenant || !tenant.isActive) {
             return res.status(401).json({
                 success: false,
                 message: "Invalid email or password",
@@ -214,9 +236,17 @@ export async function login(
             });
         }
 
+        // Get user's role
+        const [userRole] = await db
+            .select({ name: roles.name })
+            .from(userRoles)
+            .innerJoin(roles, eq(userRoles.roleId, roles.id))
+            .where(eq(userRoles.userId, user.id));
+
         const payload = {
             userId: user.id,
             tenantId: user.tenantId,
+            role: userRole?.name || "SCHOOL_OWNER",
         };
 
         const accessToken = generateAccessToken(payload);
@@ -290,7 +320,26 @@ export async function refresh(
         }
 
         const db = getDatabase();
+        const [user] = await db
+            .select({
+                id: users.id,
+                tenantId: users.tenantId,
+                isActive: users.isActive,
+            })
+            .from(users)
+            .where(eq(users.id, decoded.userId))
+            .limit(1);
 
+        if (
+            !user ||
+            !user.isActive ||
+            user.tenantId !== decoded.tenantId
+        ) {
+            return res.status(401).json({
+                success: false,
+                message: "User account is inactive or invalid",
+            });
+        }
         const result = await db.transaction(async (tx) => {
             const [storedToken] = await tx
                 .select()
@@ -331,6 +380,7 @@ export async function refresh(
             const payload = {
                 userId: decoded.userId,
                 tenantId: decoded.tenantId,
+                role: decoded.role,
             };
 
             const newAccessToken = generateAccessToken(payload);
@@ -394,7 +444,11 @@ export async function logout(
             .where(eq(refreshTokens.tokenHash, hashToken(refreshToken)))
             .limit(1);
 
-        if (!storedToken || storedToken.revokedAt) {
+        if (
+            !storedToken ||
+            storedToken.revokedAt ||
+            storedToken.userId !== req.user?.userId
+        ) {
             return res.status(401).json({
                 success: false,
                 message: "Invalid refresh token",

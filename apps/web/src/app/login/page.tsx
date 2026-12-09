@@ -3,12 +3,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 
 export default function LoginPage() {
     const router = useRouter();
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
 
@@ -43,7 +45,7 @@ export default function LoginPage() {
 
             localStorage.setItem("accessToken", accessToken);
 
-            router.push("/teachers");
+            router.push("/dashboard");
         } catch (err) {
             setError(
                 err instanceof Error ? err.message : "Something went wrong"
@@ -84,14 +86,36 @@ export default function LoginPage() {
                         <label className="mb-2 block text-sm font-medium text-slate-700">
                             Password
                         </label>
-                        <input
-                            type="password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            placeholder="Enter your password"
-                            required
-                            className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500"
-                        />
+
+                        <div className="relative">
+                            <input
+                                type={showPassword ? "text" : "password"}
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                placeholder="Enter your password"
+                                required
+                                className="w-full rounded-lg border border-slate-300 px-4 py-3 pr-12 outline-none focus:border-blue-500"
+                            />
+
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setShowPassword((previous) => !previous)
+                                }
+                                aria-label={
+                                    showPassword
+                                        ? "Hide password"
+                                        : "Show password"
+                                }
+                                className="absolute inset-y-0 right-0 flex items-center px-4 text-slate-500 hover:text-slate-800"
+                            >
+                                {showPassword ? (
+                                    <EyeOff className="size-5" />
+                                ) : (
+                                    <Eye className="size-5" />
+                                )}
+                            </button>
+                        </div>
                     </div>
 
                     {error && (

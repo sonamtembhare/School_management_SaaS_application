@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 export type TokenPayload = {
     userId: string;
     tenantId: string | null;
+    role: string;
 };
 
 function getAccessSecret(): string {

@@ -1,6 +1,6 @@
 
 import type { Request, Response, NextFunction } from "express";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { roles, userRoles } from "@school-saas/database";
 import { getDatabase } from "../config/db.js";
 
@@ -18,7 +18,8 @@ export function authorizeRoles(...allowedRoles: string[]) {
                 });
             }
 
-            if (!req.user.tenantId) {
+            // Skip tenant check for tenantless SUPER_ADMIN (tenantId === null)
+            if (!req.user.tenantId && req.user.tenantId !== null) {
                 return res.status(403).json({
                     success: false,
                     message: "School tenant is required",
@@ -26,6 +27,16 @@ export function authorizeRoles(...allowedRoles: string[]) {
             }
 
             const db = getDatabase();
+            const tenantCondition =
+                req.user.tenantId === null
+                    ? and(
+                        isNull(userRoles.tenantId),
+                        isNull(roles.tenantId)
+                    )
+                    : and(
+                        eq(userRoles.tenantId, req.user.tenantId),
+                        eq(roles.tenantId, req.user.tenantId)
+                    );
 
             const assignedRoles = await db
                 .select({
@@ -39,10 +50,10 @@ export function authorizeRoles(...allowedRoles: string[]) {
                 .where(
                     and(
                         eq(userRoles.userId, req.user.userId),
-                        eq(userRoles.tenantId, req.user.tenantId),
-                        eq(roles.tenantId, req.user.tenantId)
+                        tenantCondition
                     )
                 );
+
 
             const userRoleNames = assignedRoles.map(
                 (role) => role.name

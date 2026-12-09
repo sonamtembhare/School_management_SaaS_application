@@ -1,0 +1,1 @@
+ALTER TABLE "homework" ADD COLUMN "status" varchar(30) DEFAULT 'published' NOT NULL;

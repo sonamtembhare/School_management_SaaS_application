@@ -26,4 +26,15 @@ export const defaultPermissions = [
     { name: "exam:create", resource: "exam", action: "create" },
     { name: "exam:read", resource: "exam", action: "read" },
     { name: "exam:update", resource: "exam", action: "update" },
+    { name: "exam:delete", resource: "exam", action: "delete" },
+
+    { name: "homework:create", resource: "homework", action: "create" },
+    { name: "homework:read", resource: "homework", action: "read" },
+    { name: "homework:update", resource: "homework", action: "update" },
+    { name: "homework:delete", resource: "homework", action: "delete" },
+
+    { name: "timetable:create", resource: "timetable", action: "create" },
+    { name: "timetable:read", resource: "timetable", action: "read" },
+    { name: "timetable:update", resource: "timetable", action: "update" },
+    { name: "timetable:delete", resource: "timetable", action: "delete" },
 ] as const;

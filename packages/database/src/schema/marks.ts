@@ -53,5 +53,10 @@ export const marks = pgTable(
             table.studentId,
             table.subjectId
         ),
+        unique().on(
+            table.tenantId,
+            table.examinationId,
+            table.studentId
+        ),
     ]
 );

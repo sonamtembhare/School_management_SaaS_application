@@ -1,13 +1,10 @@
-
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 
-type AccessTokenPayload = {
-    userId: string;
-    tenantId: string | null;
-};
+import { tenants } from "@school-saas/database";
+import { eq } from "drizzle-orm";
 
-export function authMiddleware(
+export async function authMiddleware(
     req: Request,
     res: Response,
     next: NextFunction
@@ -37,10 +34,13 @@ export function authMiddleware(
             throw new Error("JWT access secret is missing");
         }
 
-        const decoded = jwt.verify(token, secret);
+        const decoded = jwt.verify(token, secret) as {
+            userId: string;
+            tenantId: string | null;
+            role: string;
+        };
 
         if (
-            typeof decoded === "string" ||
             typeof decoded.userId !== "string" ||
             !(
                 typeof decoded.tenantId === "string" ||
@@ -53,10 +53,34 @@ export function authMiddleware(
             });
         }
 
+        // Check if associated tenant is active (skip for tenantless SUPER_ADMIN)
+        let tenantIsActive = true; // default for tenantless SUPER_ADMIN
+
+        if (decoded.tenantId !== null) {
+            const { getDatabase } = await import("../config/db.js");
+            const db = getDatabase();
+            const [tenant] = await db
+                .select({ isActive: tenants.isActive })
+                .from(tenants)
+                .where(eq(tenants.id, decoded.tenantId as string))
+                .limit(1);
+
+            if (!tenant || !tenant.isActive) {
+                tenantIsActive = false;
+            }
+        }
+
+        if (!tenantIsActive) {
+            return res.status(401).json({
+                success: false,
+                message: "Account suspended or tenant inactive",
+            });
+        }
+
         req.user = {
             userId: decoded.userId,
             tenantId: decoded.tenantId,
-            roles: [],
+            roles: [decoded.role],
         };
 
         next();

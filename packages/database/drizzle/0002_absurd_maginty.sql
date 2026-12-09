@@ -1,0 +1,4 @@
+ALTER TABLE "fee_payments" ADD COLUMN "student_fee_assignment_id" uuid NOT NULL;--> statement-breakpoint
+ALTER TABLE "fee_payments" ADD CONSTRAINT "fee_payments_student_fee_assignment_id_student_fee_assignments_id_fk" FOREIGN KEY ("student_fee_assignment_id") REFERENCES "public"."student_fee_assignments"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "fee_payments_student_fee_assignment_id_idx" ON "fee_payments" USING btree ("student_fee_assignment_id");--> statement-breakpoint
+ALTER TABLE "fee_payments" ADD CONSTRAINT "fee_payments_tenant_id_transaction_reference_unique" UNIQUE("tenant_id","transaction_reference");
