@@ -1,5 +1,6 @@
 
 import multer from "multer";
+import type { RequestHandler } from "express";
 
 const allowedDocumentTypes = [
     "application/pdf",
@@ -25,7 +26,7 @@ const upload = multer({
     },
 });
 
-export const uploadStudentDocuments = upload.fields([
+export const uploadStudentDocuments: RequestHandler = upload.fields([
     { name: "aadhaarDocument", maxCount: 1 },
     { name: "birthCertificate", maxCount: 1 },
     { name: "studentPhoto", maxCount: 1 },

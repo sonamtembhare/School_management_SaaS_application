@@ -1,7 +1,8 @@
+
 import dotenv from "dotenv";
 dotenv.config();
 
-import express from "express";
+import express, { type Express, type Request, type Response } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
@@ -19,10 +20,11 @@ import homeworkRoutes from "./routes/homework.routes.js";
 import timetableRoutes from "./routes/timetable.routes.js";
 import dashboardRoutes from "./routes/dashboard.routes.js";
 import superAdminRoutes from "./routes/super-admin.routes.js";
+
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 
-const app = express();
+const app: Express = express();
 
 app.use(helmet());
 app.use(cors());
@@ -35,7 +37,7 @@ app.use(
     })
 );
 
-app.get("/", (_req, res) => {
+app.get("/", (_req: Request, res: Response) => {
     res.json({
         success: true,
         message: "School Management SaaS API is running",
@@ -55,8 +57,10 @@ app.use("/api/homework", homeworkRoutes);
 app.use("/api/timetable", timetableRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/super-admin", superAdminRoutes);
+
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);
+
 const PORT = Number(process.env.PORT) || 5000;
 
 if (!process.env.VERCEL) {
