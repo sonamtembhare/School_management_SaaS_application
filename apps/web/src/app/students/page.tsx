@@ -32,6 +32,7 @@ import {
     useGetClassesQuery,
     useGetSectionsQuery,
 } from "@/lib/api";
+import { API_BASE_URL } from "@/lib/api-url";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -328,7 +329,7 @@ export default function StudentsPage() {
         setDocumentMessage("");
 
         try {
-            const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+            const apiUrl = API_BASE_URL;
             const response = await fetch(
                 `${apiUrl}/api/students/${selectedStudent.id}/documents`,
                 {
@@ -378,7 +379,7 @@ export default function StudentsPage() {
         }
 
         try {
-            const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+            const apiUrl = API_BASE_URL;
             const response = await fetch(
                 `${apiUrl}/api/students/${selectedStudent.id}/documents/${documentType}`,
                 {
