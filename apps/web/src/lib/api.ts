@@ -875,6 +875,10 @@ export const superAdminApi = createApi({
             void
         >({
             query: () => "/api/super-admin/overview",
+            transformResponse: (response: {
+                success: boolean;
+                data: SchoolOverview;
+            }) => response.data,
             providesTags: ["SuperAdmin"],
         }),
         getSchools: builder.query<SchoolSummary[], void>({
