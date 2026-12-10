@@ -5,7 +5,7 @@ dotenv.config();
 import express, { type Express, type Request, type Response } from "express";
 import cors from "cors";
 import helmet from "helmet";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 
 import authRoutes from "./routes/auth.routes.js";
 import studentRoutes from "./routes/student.routes.js";
@@ -24,9 +24,12 @@ import superAdminRoutes from "./routes/super-admin.routes.js";
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 
+// Vercel's Express builder type-checks this default import as a namespace.
+const helmetMiddleware = helmet as unknown as typeof import("helmet").default;
+
 const app: Express = express();
 
-app.use(helmet());
+app.use(helmetMiddleware());
 app.use(cors());
 app.use(express.json());
 
