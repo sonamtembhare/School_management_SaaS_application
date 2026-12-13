@@ -128,7 +128,7 @@ export default function TeachersPage() {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 p-4 md:p-8">
+        <div className="bg-slate-50 p-4 sm:p-6 lg:p-8">
 
             {/* Header */}
             <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

@@ -19,7 +19,7 @@ import {
     Wallet,
 } from "lucide-react";
 
-import { useGetDashboardQuery } from "@/lib/api";
+import { useGetDashboardQuery, useGetSchoolGalleryQuery, useGetSchoolProfileQuery } from "@/lib/api";
 import {
     formatCurrency,
     formatDate,
@@ -52,6 +52,9 @@ import {
     UpcomingHomeworkPanel,
 } from "@/components/dashboard/panels";
 import { StatCard } from "@/components/dashboard/stat-card";
+import { SchoolProfileHero } from "@/components/school/school-profile-hero";
+import { SchoolGallery } from "@/components/school/school-gallery";
+import { SchoolImageManager } from "@/components/school/school-image-manager";
 import { cn } from "@/lib/utils";
 
 const quickLinks = [
@@ -245,6 +248,8 @@ export default function DashboardPage() {
     const router = useRouter();
     const [tokenChecked, setTokenChecked] = useState(false);
     const [todayLabel, setTodayLabel] = useState("");
+    const [role, setRole] = useState<string | null>(null);
+    const [managerOpen, setManagerOpen] = useState(false);
 
     useEffect(() => {
         setTodayLabel(formatLongDate(new Date()));
@@ -254,6 +259,12 @@ export default function DashboardPage() {
             return;
         }
 
+        if (localStorage.getItem("userRole") === "ACCOUNTANT") {
+            router.replace("/fees");
+            return;
+        }
+
+        setRole(localStorage.getItem("userRole"));
         setTokenChecked(true);
     }, [router]);
 
@@ -269,17 +280,27 @@ export default function DashboardPage() {
         refetchOnMountOrArgChange: true,
     });
 
+    const { data: schoolProfileData, isLoading: isProfileLoading } =
+        useGetSchoolProfileQuery(undefined, { skip: !tokenChecked });
+
+    const { data: galleryData, isLoading: isGalleryLoading } =
+        useGetSchoolGalleryQuery(undefined, { skip: !tokenChecked });
+
+    const canManageSchool = role === "SCHOOL_OWNER";
+
     const errorStatus = isError ? getErrorStatus(error) : undefined;
 
     useEffect(() => {
         if (errorStatus === 401) {
             localStorage.removeItem("accessToken");
+            localStorage.removeItem("userRole");
             router.replace("/login");
         }
     }, [errorStatus, router]);
 
     const handleSignIn = () => {
         localStorage.removeItem("accessToken");
+        localStorage.removeItem("userRole");
         router.replace("/login");
     };
 
@@ -330,8 +351,13 @@ export default function DashboardPage() {
         : "No records";
 
     return (
-        <div className="min-h-screen bg-slate-50 p-4 md:p-6 lg:p-8">
+        <div className="bg-slate-50 p-4 sm:p-6 lg:p-8">
             <div className="mx-auto max-w-7xl space-y-6">
+                <SchoolProfileHero
+                    profile={schoolProfileData?.data}
+                    isLoading={isProfileLoading}
+                />
+
                 <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -759,6 +785,22 @@ export default function DashboardPage() {
                         activity={dashboard.recentActivity}
                     />
                 </section>
+
+                <SchoolGallery
+                    gallery={galleryData?.data}
+                    isLoading={isGalleryLoading}
+                    isAdmin={canManageSchool}
+                    onManage={() => setManagerOpen(true)}
+                />
+
+                {canManageSchool && (
+                    <SchoolImageManager
+                        open={managerOpen}
+                        onOpenChange={setManagerOpen}
+                        profile={schoolProfileData?.data}
+                        gallery={galleryData?.data}
+                    />
+                )}
 
                 <footer className="pb-2 text-center text-[11px] text-slate-400">
                     Showing data as of{" "}

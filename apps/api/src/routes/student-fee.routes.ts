@@ -1,7 +1,10 @@
 import { Router } from "express";
 
 import { authMiddleware } from "../middleware/auth.middleware.js";
-import { authorizePermissions } from "../middleware/permission.middleware.js";
+import {
+    authorizeAnyPermissions,
+    authorizePermissions,
+} from "../middleware/permission.middleware.js";
 import {
     getStudentFeeAssignments,
     createStudentFeeAssignment,
@@ -33,7 +36,7 @@ router.post(
 
 router.post(
     "/:id/payments",
-    authorizePermissions("fee:create"),
+    authorizeAnyPermissions("fee:collect", "fee:create"),
     collectStudentFeePayment
 );
 

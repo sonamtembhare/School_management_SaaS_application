@@ -18,6 +18,7 @@ export const defaultPermissions = [
     { name: "fee:read", resource: "fee", action: "read" },
     { name: "fee:update", resource: "fee", action: "update" },
     { name: "fee:delete", resource: "fee", action: "delete" },
+    { name: "fee:collect", resource: "fee", action: "collect" },
 
     { name: "attendance:create", resource: "attendance", action: "create" },
     { name: "attendance:read", resource: "attendance", action: "read" },
@@ -37,4 +38,8 @@ export const defaultPermissions = [
     { name: "timetable:read", resource: "timetable", action: "read" },
     { name: "timetable:update", resource: "timetable", action: "update" },
     { name: "timetable:delete", resource: "timetable", action: "delete" },
+
+    // School branding: granted only to SCHOOL_OWNER via the default
+    // permission set. Never granted to ACCOUNTANT.
+    { name: "school:update", resource: "school", action: "update" },
 ] as const;

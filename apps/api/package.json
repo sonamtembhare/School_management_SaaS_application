@@ -7,7 +7,8 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "provision-accountant": "tsx src/provision-accountant.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.0.0",

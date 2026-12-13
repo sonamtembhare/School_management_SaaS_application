@@ -2,6 +2,11 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { API_BASE_URL } from "./api-url";
 import type { DashboardResponse } from "./dashboard";
+import type {
+    SchoolProfile,
+    SchoolGalleryData,
+    UploadGalleryResult,
+} from "./school";
 
 // --------------------------------------------------
 // Shared Types
@@ -415,6 +420,8 @@ export const api = createApi({
         "HomeworkOptions",
         "Timetable",
         "TimetableOptions",
+        "School",
+        "SchoolGallery",
     ],
 
     endpoints: (builder) => ({
@@ -542,7 +549,7 @@ export const api = createApi({
 
         // Fee Structures
         getFeeStructures: builder.query<any, void>({
-            query: () => "/api/fee/structures",
+            query: () => "/api/fees/structures",
             providesTags: ["StudentFees"],
         }),
 
@@ -590,6 +597,74 @@ export const api = createApi({
         getDashboard: builder.query<DashboardResponse, void>({
             query: () => "/api/dashboard/",
             providesTags: ["Dashboard"],
+        }),
+
+        // School branding / gallery
+        getSchoolProfile: builder.query<
+            ApiResponse<SchoolProfile>,
+            void
+        >({
+            query: () => "/api/school/profile",
+            providesTags: ["School"],
+        }),
+
+        getSchoolGallery: builder.query<
+            ApiResponse<SchoolGalleryData>,
+            void
+        >({
+            query: () => "/api/school/gallery",
+            providesTags: ["SchoolGallery"],
+        }),
+
+        uploadSchoolProfilePhoto: builder.mutation<
+            ApiResponse<{
+                hasProfileImage: boolean;
+                profileImageUrl: string | null;
+            }>,
+            File
+        >({
+            query: (file) => {
+                const body = new FormData();
+                body.append("profilePhoto", file);
+
+                return {
+                    url: "/api/school/profile/photo",
+                    method: "POST",
+                    body,
+                };
+            },
+            invalidatesTags: ["School"],
+        }),
+
+        uploadSchoolGalleryImages: builder.mutation<
+            ApiResponse<UploadGalleryResult>,
+            { category: string; files: File[] }
+        >({
+            query: ({ category, files }) => {
+                const body = new FormData();
+                body.append("category", category);
+                files.forEach((file) =>
+                    body.append("images", file)
+                );
+
+                return {
+                    url: "/api/school/gallery",
+                    method: "POST",
+                    body,
+                };
+            },
+            invalidatesTags: ["SchoolGallery"],
+        }),
+
+        deleteSchoolGalleryImage: builder.mutation<
+            ApiResponse<{ id: string }>,
+            string
+        >({
+            query: (id) => ({
+                url: `/api/school/gallery/${id}`,
+                method: "DELETE",
+            }),
+            invalidatesTags: ["SchoolGallery"],
         }),
 
         // Exams
@@ -783,6 +858,13 @@ export const {
 
     // Dashboard
     useGetDashboardQuery,
+
+    // School branding / gallery
+    useGetSchoolProfileQuery,
+    useGetSchoolGalleryQuery,
+    useUploadSchoolProfilePhotoMutation,
+    useUploadSchoolGalleryImagesMutation,
+    useDeleteSchoolGalleryImageMutation,
 
     // Students
     useGetStudentsQuery,

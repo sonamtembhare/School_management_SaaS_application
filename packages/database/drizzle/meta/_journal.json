@@ -43,6 +43,13 @@
       "when": 1796537555623,
       "tag": "0005_graceful_silvermane",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797144881637,
+      "tag": "0006_freezing_chimera",
+      "breakpoints": true
     }
   ]
 }

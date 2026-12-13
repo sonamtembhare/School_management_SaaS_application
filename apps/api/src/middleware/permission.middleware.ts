@@ -1,4 +1,3 @@
-
 import type { Request, Response, NextFunction } from "express";
 import { and, eq } from "drizzle-orm";
 
@@ -11,8 +10,49 @@ import {
 
 import { getDatabase } from "../config/db.js";
 
-export function authorizePermissions(
-    ...requiredPermissions: string[]
+type PermissionMode = "all" | "any";
+
+async function getAssignedPermissionNames(
+    userId: string,
+    tenantId: string
+): Promise<Set<string>> {
+    const db = getDatabase();
+
+    const assignedPermissions = await db
+        .select({
+            name: permissions.name,
+        })
+        .from(userRoles)
+        .innerJoin(
+            roles,
+            eq(userRoles.roleId, roles.id)
+        )
+        .innerJoin(
+            rolePermissions,
+            eq(rolePermissions.roleId, roles.id)
+        )
+        .innerJoin(
+            permissions,
+            eq(rolePermissions.permissionId, permissions.id)
+        )
+        .where(
+            and(
+                eq(userRoles.userId, userId),
+                eq(userRoles.tenantId, tenantId),
+                eq(roles.tenantId, tenantId)
+            )
+        );
+
+    return new Set(
+        assignedPermissions.map(
+            (permission) => permission.name
+        )
+    );
+}
+
+function authorize(
+    mode: PermissionMode,
+    permissionNames: string[]
 ) {
     return async (
         req: Request,
@@ -34,49 +74,26 @@ export function authorizePermissions(
                 });
             }
 
-            if (requiredPermissions.length === 0) {
+            if (permissionNames.length === 0) {
                 return res.status(403).json({
                     success: false,
                     message: "No permissions specified",
                 });
             }
 
-            const db = getDatabase();
-
-            const assignedPermissions = await db
-                .select({
-                    name: permissions.name,
-                })
-                .from(userRoles)
-                .innerJoin(
-                    roles,
-                    eq(userRoles.roleId, roles.id)
-                )
-                .innerJoin(
-                    rolePermissions,
-                    eq(rolePermissions.roleId, roles.id)
-                )
-                .innerJoin(
-                    permissions,
-                    eq(rolePermissions.permissionId, permissions.id)
-                )
-                .where(
-                    and(
-                        eq(userRoles.userId, req.user.userId),
-                        eq(userRoles.tenantId, req.user.tenantId),
-                        eq(roles.tenantId, req.user.tenantId)
-                    )
-                );
-
-            const userPermissions = new Set(
-                assignedPermissions.map(
-                    (permission) => permission.name
-                )
+            const userPermissions = await getAssignedPermissionNames(
+                req.user.userId,
+                req.user.tenantId
             );
 
-            const hasAccess = requiredPermissions.every(
-                (permission) => userPermissions.has(permission)
-            );
+            const hasAccess =
+                mode === "all"
+                    ? permissionNames.every((permission) =>
+                          userPermissions.has(permission)
+                      )
+                    : permissionNames.some((permission) =>
+                          userPermissions.has(permission)
+                      );
 
             if (!hasAccess) {
                 return res.status(403).json({
@@ -95,4 +112,16 @@ export function authorizePermissions(
             });
         }
     };
+}
+
+export function authorizePermissions(
+    ...requiredPermissions: string[]
+) {
+    return authorize("all", requiredPermissions);
+}
+
+export function authorizeAnyPermissions(
+    ...allowedPermissions: string[]
+) {
+    return authorize("any", allowedPermissions);
 }

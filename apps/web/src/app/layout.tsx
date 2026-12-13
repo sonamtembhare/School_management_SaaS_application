@@ -1,6 +1,7 @@
 
 import type { Metadata } from "next";
 import { StoreProvider } from "@/store/provider";
+import { AppShell } from "@/components/layout/app-shell";
 import "./globals.css";
 import { Figtree } from "next/font/google";
 import { cn } from "@/lib/utils";
@@ -20,7 +21,9 @@ export default function RootLayout({
     return (
         <html lang="en" className={cn("font-sans", figtree.variable)}>
             <body>
-                <StoreProvider>{children}</StoreProvider>
+                <StoreProvider>
+                    <AppShell>{children}</AppShell>
+                </StoreProvider>
             </body>
         </html>
     );

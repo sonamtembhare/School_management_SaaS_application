@@ -412,7 +412,7 @@ export default function StudentsPage() {
 
 
     return (
-        <div className="min-h-screen space-y-6 bg-background p-4 md:p-8">
+        <div className="space-y-6 bg-background p-4 sm:p-6 lg:p-8">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <div className="flex items-center gap-2">

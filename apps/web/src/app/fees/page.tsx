@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     useGetStudentFeeAssignmentsQuery,
     useCreateStudentFeeAssignmentMutation,
@@ -46,6 +46,21 @@ const paymentMethodOptions = [
     { value: "CHEQUE", label: "Cheque" },
 ] as const;
 
+type AssignmentFilter =
+    | "all"
+    | "pending"
+    | "overdue"
+    | "partial"
+    | "paid";
+
+function getLocalDateString(date: Date = new Date()): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+}
+
 function getApiErrorMessage(error: unknown, fallback: string): string {
     if (typeof error !== "object" || error === null || !("data" in error)) {
         return fallback;
@@ -86,6 +101,21 @@ function getRemainingAmount(assignment: any): number {
     );
 }
 
+function getAssignmentDisplayStatus(
+    assignment: any,
+    today: string
+): string {
+    if (getRemainingAmount(assignment) <= 0) {
+        return "paid";
+    }
+
+    if (assignment?.dueDate && assignment.dueDate < today) {
+        return "overdue";
+    }
+
+    return String(assignment?.status || "pending").toLowerCase();
+}
+
 function getAssignmentStatusClass(status: string): string {
     if (status === "paid") {
         return "bg-emerald-100 text-emerald-700";
@@ -95,15 +125,43 @@ function getAssignmentStatusClass(status: string): string {
         return "bg-blue-100 text-blue-700";
     }
 
+    if (status === "overdue") {
+        return "bg-red-100 text-red-700";
+    }
+
     return "bg-amber-100 text-amber-700";
 }
 
 export default function FeesPage() {
+    const [roleReady, setRoleReady] = useState(false);
+    const [isAccountant, setIsAccountant] = useState(false);
+
+    const [assignmentFilter, setAssignmentFilter] =
+        useState<AssignmentFilter>("all");
+    const [assignmentSearch, setAssignmentSearch] = useState("");
+    const [paymentStudentFilter, setPaymentStudentFilter] = useState("all");
+    const [paymentFromDate, setPaymentFromDate] = useState("");
+    const [paymentToDate, setPaymentToDate] = useState("");
+
+    useEffect(() => {
+        setIsAccountant(
+            localStorage.getItem("userRole") === "ACCOUNTANT"
+        );
+        setRoleReady(true);
+    }, []);
+
     const { data: assignmentsData, isLoading } =
         useGetStudentFeeAssignmentsQuery();
 
-    const { data: studentsData } = useGetStudentsQuery();
-    const { data: feeStructuresData } = useGetFeeStructuresQuery();
+    const { data: studentsData } = useGetStudentsQuery(undefined, {
+        skip: !roleReady || isAccountant,
+    });
+    const { data: feeStructuresData } = useGetFeeStructuresQuery(
+        undefined,
+        {
+            skip: !roleReady || isAccountant,
+        }
+    );
 
     const [createAssignment, { isLoading: isSaving }] =
         useCreateStudentFeeAssignmentMutation();
@@ -133,6 +191,8 @@ export default function FeesPage() {
     const assignments = assignmentsData?.data ?? [];
     const payments = paymentsData?.data ?? [];
 
+    const today = getLocalDateString();
+
     const totalAssignedAmount = assignments.reduce(
         (total: number, item: any) =>
             total + Number(item.amount || 0),
@@ -148,6 +208,150 @@ export default function FeesPage() {
     const totalOutstandingAmount = assignments.reduce(
         (total: number, item: any) =>
             total + getRemainingAmount(item),
+        0
+    );
+
+    const overdueAssignments = assignments.filter(
+        (item: any) =>
+            getRemainingAmount(item) > 0 &&
+            item.dueDate &&
+            item.dueDate < today
+    );
+
+    const pendingAssignments = assignments.filter(
+        (item: any) =>
+            getRemainingAmount(item) > 0 &&
+            !(item.dueDate && item.dueDate < today)
+    );
+
+    const overdueAmount = overdueAssignments.reduce(
+        (total: number, item: any) =>
+            total + getRemainingAmount(item),
+        0
+    );
+
+    const filteredAssignments = assignments.filter((item: any) => {
+        const remainingAmount = getRemainingAmount(item);
+        const rawStatus = String(
+            item.status || "pending"
+        ).toLowerCase();
+        const isOverdue =
+            remainingAmount > 0 &&
+            item.dueDate &&
+            item.dueDate < today;
+
+        if (assignmentFilter === "pending") {
+            if (!(remainingAmount > 0 && !isOverdue)) {
+                return false;
+            }
+        } else if (assignmentFilter === "overdue") {
+            if (!isOverdue) {
+                return false;
+            }
+        } else if (assignmentFilter === "partial") {
+            if (!(remainingAmount > 0 && rawStatus === "partial")) {
+                return false;
+            }
+        } else if (assignmentFilter === "paid") {
+            if (remainingAmount > 0) {
+                return false;
+            }
+        }
+
+        const search = assignmentSearch.trim().toLowerCase();
+
+        if (!search) {
+            return true;
+        }
+
+        const studentName = `${item.studentFirstName || ""} ${
+            item.studentLastName || ""
+        }`
+            .trim()
+            .toLowerCase();
+        const admissionNumber = String(
+            item.studentAdmissionNumber || ""
+        ).toLowerCase();
+        const feeName = String(item.feeName || "").toLowerCase();
+
+        return (
+            studentName.includes(search) ||
+            admissionNumber.includes(search) ||
+            feeName.includes(search)
+        );
+    });
+
+    const studentOptionsMap = new Map<
+        string,
+        { id: string; name: string; admissionNumber: string }
+    >();
+
+    assignments.forEach((item: any) => {
+        if (!item.studentId) {
+            return;
+        }
+
+        studentOptionsMap.set(item.studentId, {
+            id: item.studentId,
+            name:
+                `${item.studentFirstName || ""} ${
+                    item.studentLastName || ""
+                }`.trim() || "Unnamed student",
+            admissionNumber: item.studentAdmissionNumber || "",
+        });
+    });
+
+    const studentOptions = Array.from(
+        studentOptionsMap.values()
+    ).sort((first, second) => first.name.localeCompare(second.name));
+
+    const filteredPayments = payments.filter((payment: any) => {
+        if (
+            paymentStudentFilter !== "all" &&
+            payment.studentId !== paymentStudentFilter
+        ) {
+            return false;
+        }
+
+        if (
+            paymentFromDate &&
+            payment.paymentDate &&
+            payment.paymentDate < paymentFromDate
+        ) {
+            return false;
+        }
+
+        if (
+            paymentToDate &&
+            payment.paymentDate &&
+            payment.paymentDate > paymentToDate
+        ) {
+            return false;
+        }
+
+        return true;
+    });
+
+    const filteredCollectedAmount = filteredPayments.reduce(
+        (total: number, payment: any) =>
+            total + Number(payment.amount || 0),
+        0
+    );
+
+    const todayCollectedAmount = filteredPayments.reduce(
+        (total: number, payment: any) =>
+            payment.paymentDate === today
+                ? total + Number(payment.amount || 0)
+                : total,
+        0
+    );
+
+    const monthCollectedAmount = filteredPayments.reduce(
+        (total: number, payment: any) =>
+            String(payment.paymentDate || "").slice(0, 7) ===
+            today.slice(0, 7)
+                ? total + Number(payment.amount || 0)
+                : total,
         0
     );
 
@@ -235,26 +439,21 @@ export default function FeesPage() {
     };
 
     return (
-        <div className="space-y-6 p-6">
+        <div className="space-y-6 p-4 sm:p-6 lg:p-8">
             <div>
                 <h1 className="text-2xl font-semibold text-slate-900">
-                    Student Fees
+                    {roleReady && isAccountant
+                        ? "Fee Collections"
+                        : "Student Fees"}
                 </h1>
                 <p className="mt-1 text-sm text-slate-500">
-                    Assign and manage student fee payments.
+                    {roleReady && isAccountant
+                        ? "View fee collections, pending/overdue fees, and student payment history."
+                        : "Assign and manage student fee payments."}
                 </p>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-xl border bg-white p-5">
-                    <p className="text-sm text-slate-500">
-                        Total Assignments
-                    </p>
-                    <p className="mt-2 text-2xl font-semibold">
-                        {assignments.length}
-                    </p>
-                </div>
-
                 <div className="rounded-xl border bg-white p-5">
                     <p className="text-sm text-slate-500">
                         Total Assigned Amount
@@ -262,14 +461,20 @@ export default function FeesPage() {
                     <p className="mt-2 text-2xl font-semibold">
                         ₹{formatCurrency(totalAssignedAmount)}
                     </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                        {assignments.length} assignments
+                    </p>
                 </div>
 
                 <div className="rounded-xl border bg-white p-5">
                     <p className="text-sm text-slate-500">
-                        Total Paid
+                        Collected
                     </p>
                     <p className="mt-2 text-2xl font-semibold text-emerald-600">
                         ₹{formatCurrency(totalPaidAmount)}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                        {payments.length} payments
                     </p>
                 </div>
 
@@ -280,9 +485,25 @@ export default function FeesPage() {
                     <p className="mt-2 text-2xl font-semibold text-amber-600">
                         ₹{formatCurrency(totalOutstandingAmount)}
                     </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                        {pendingAssignments.length} pending
+                    </p>
+                </div>
+
+                <div className="rounded-xl border bg-white p-5">
+                    <p className="text-sm text-slate-500">
+                        Overdue Amount
+                    </p>
+                    <p className="mt-2 text-2xl font-semibold text-red-600">
+                        ₹{formatCurrency(overdueAmount)}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                        {overdueAssignments.length} overdue
+                    </p>
                 </div>
             </div>
 
+            {roleReady && !isAccountant && (
             <div className="rounded-xl border bg-white p-6">
                 <h2 className="text-lg font-semibold text-slate-900">
                     Assign Fee to Student
@@ -381,11 +602,59 @@ export default function FeesPage() {
                     )}
                 </form>
             </div>
+            )}
 
             <div className="rounded-xl border bg-white p-6">
-                <h2 className="text-lg font-semibold text-slate-900">
-                    Fee Assignments
-                </h2>
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+                    <div>
+                        <h2 className="text-lg font-semibold text-slate-900">
+                            Fee Assignments
+                        </h2>
+                        <p className="mt-1 text-sm text-slate-500">
+                            Track pending, overdue, partial, and paid fees.
+                        </p>
+                    </div>
+
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                        <Input
+                            value={assignmentSearch}
+                            onChange={(event) =>
+                                setAssignmentSearch(event.target.value)
+                            }
+                            placeholder="Search student, admission no. or fee"
+                            className="w-full sm:w-64"
+                        />
+                        <Select
+                            value={assignmentFilter}
+                            onValueChange={(value) =>
+                                setAssignmentFilter(
+                                    value as AssignmentFilter
+                                )
+                            }
+                        >
+                            <SelectTrigger className="w-full sm:w-44">
+                                <SelectValue placeholder="Filter status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">
+                                    All statuses
+                                </SelectItem>
+                                <SelectItem value="pending">
+                                    Pending
+                                </SelectItem>
+                                <SelectItem value="overdue">
+                                    Overdue
+                                </SelectItem>
+                                <SelectItem value="partial">
+                                    Partial
+                                </SelectItem>
+                                <SelectItem value="paid">
+                                    Paid
+                                </SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
 
                 {isLoading ? (
                     <p className="mt-4 text-sm text-slate-500">
@@ -396,6 +665,7 @@ export default function FeesPage() {
                         <table className="w-full text-left text-sm">
                             <thead className="border-b bg-slate-50 text-slate-600">
                                 <tr>
+                                    <th className="px-4 py-3">Student</th>
                                     <th className="px-4 py-3">Fee Name</th>
                                     <th className="px-4 py-3">Amount</th>
                                     <th className="px-4 py-3">Paid</th>
@@ -406,12 +676,31 @@ export default function FeesPage() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {assignments.map((item: any) => {
+                                {filteredAssignments.map((item: any) => {
                                     const remainingAmount =
                                         getRemainingAmount(item);
+                                    const displayStatus =
+                                        getAssignmentDisplayStatus(
+                                            item,
+                                            today
+                                        );
 
                                     return (
                                         <tr key={item.id} className="border-b">
+                                            <td className="px-4 py-3">
+                                                <p className="font-medium">
+                                                    {`${item.studentFirstName || ""} ${
+                                                        item.studentLastName || ""
+                                                    }`.trim() || "-"}
+                                                </p>
+                                                {item.studentAdmissionNumber && (
+                                                    <p className="text-xs text-slate-500">
+                                                        {
+                                                            item.studentAdmissionNumber
+                                                        }
+                                                    </p>
+                                                )}
+                                            </td>
                                             <td className="px-4 py-3 font-medium">
                                                 {item.feeName}
                                             </td>
@@ -421,7 +710,13 @@ export default function FeesPage() {
                                             <td className="px-4 py-3 text-emerald-600">
                                                 ₹{formatCurrency(item.paidAmount)}
                                             </td>
-                                            <td className="px-4 py-3 text-amber-600">
+                                            <td
+                                                className={
+                                                    displayStatus === "overdue"
+                                                        ? "px-4 py-3 text-red-600"
+                                                        : "px-4 py-3 text-amber-600"
+                                                }
+                                            >
                                                 ₹{formatCurrency(remainingAmount)}
                                             </td>
                                             <td className="px-4 py-3">
@@ -431,10 +726,10 @@ export default function FeesPage() {
                                                 <Badge
                                                     variant="secondary"
                                                     className={getAssignmentStatusClass(
-                                                        item.status
+                                                        displayStatus
                                                     )}
                                                 >
-                                                    {item.status}
+                                                    {displayStatus}
                                                 </Badge>
                                             </td>
                                             <td className="px-4 py-3">
@@ -455,13 +750,16 @@ export default function FeesPage() {
                                     );
                                 })}
 
-                                {assignments.length === 0 && (
+                                {filteredAssignments.length === 0 && (
                                     <tr>
                                         <td
-                                            colSpan={7}
+                                            colSpan={8}
                                             className="px-4 py-8 text-center text-slate-500"
                                         >
-                                            No fee assignments found.
+                                            {assignmentFilter !== "all" ||
+                                            assignmentSearch.trim()
+                                                ? "No fee assignments match the selected filters."
+                                                : "No fee assignments found."}
                                         </td>
                                     </tr>
                                 )}
@@ -489,6 +787,112 @@ export default function FeesPage() {
                     )}
                 </div>
 
+                <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <div className="space-y-2">
+                        <Label>Student</Label>
+                        <Select
+                            value={paymentStudentFilter}
+                            onValueChange={setPaymentStudentFilter}
+                        >
+                            <SelectTrigger className="w-full">
+                                <SelectValue placeholder="All students" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">
+                                    All students
+                                </SelectItem>
+                                {studentOptions.map((student) => (
+                                    <SelectItem
+                                        key={student.id}
+                                        value={student.id}
+                                    >
+                                        {student.name}
+                                        {student.admissionNumber
+                                            ? ` (${student.admissionNumber})`
+                                            : ""}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label htmlFor="paymentFromDate">
+                            From date
+                        </Label>
+                        <Input
+                            id="paymentFromDate"
+                            type="date"
+                            value={paymentFromDate}
+                            onChange={(event) =>
+                                setPaymentFromDate(event.target.value)
+                            }
+                        />
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label htmlFor="paymentToDate">To date</Label>
+                        <Input
+                            id="paymentToDate"
+                            type="date"
+                            value={paymentToDate}
+                            onChange={(event) =>
+                                setPaymentToDate(event.target.value)
+                            }
+                        />
+                    </div>
+
+                    <div className="flex items-end">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="w-full"
+                            onClick={() => {
+                                setPaymentStudentFilter("all");
+                                setPaymentFromDate("");
+                                setPaymentToDate("");
+                            }}
+                        >
+                            Clear filters
+                        </Button>
+                    </div>
+                </div>
+
+                <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <div className="rounded-lg border bg-slate-50 p-3">
+                        <p className="text-xs text-slate-500">
+                            Collected (filtered)
+                        </p>
+                        <p className="mt-1 text-lg font-semibold text-emerald-600">
+                            ₹{formatCurrency(filteredCollectedAmount)}
+                        </p>
+                    </div>
+                    <div className="rounded-lg border bg-slate-50 p-3">
+                        <p className="text-xs text-slate-500">
+                            Payments (filtered)
+                        </p>
+                        <p className="mt-1 text-lg font-semibold">
+                            {filteredPayments.length}
+                        </p>
+                    </div>
+                    <div className="rounded-lg border bg-slate-50 p-3">
+                        <p className="text-xs text-slate-500">
+                            Collected today
+                        </p>
+                        <p className="mt-1 text-lg font-semibold">
+                            ₹{formatCurrency(todayCollectedAmount)}
+                        </p>
+                    </div>
+                    <div className="rounded-lg border bg-slate-50 p-3">
+                        <p className="text-xs text-slate-500">
+                            Collected this month
+                        </p>
+                        <p className="mt-1 text-lg font-semibold">
+                            ₹{formatCurrency(monthCollectedAmount)}
+                        </p>
+                    </div>
+                </div>
+
                 {isPaymentsLoading ? (
                     <p className="mt-4 text-sm text-slate-500">
                         Loading payment history...
@@ -504,11 +908,12 @@ export default function FeesPage() {
                                     <TableHead>Amount</TableHead>
                                     <TableHead>Method</TableHead>
                                     <TableHead>Reference</TableHead>
+                                    <TableHead>Collected By</TableHead>
                                     <TableHead>Status</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {payments.map((payment: any) => (
+                                {filteredPayments.map((payment: any) => (
                                     <TableRow key={payment.id}>
                                         <TableCell>
                                             {payment.paymentDate || "-"}
@@ -532,6 +937,9 @@ export default function FeesPage() {
                                             {payment.transactionReference || "-"}
                                         </TableCell>
                                         <TableCell>
+                                            {payment.receivedByName || "-"}
+                                        </TableCell>
+                                        <TableCell>
                                             <Badge
                                                 variant="secondary"
                                                 className="bg-emerald-100 text-emerald-700"
@@ -542,13 +950,17 @@ export default function FeesPage() {
                                     </TableRow>
                                 ))}
 
-                                {payments.length === 0 && (
+                                {filteredPayments.length === 0 && (
                                     <TableRow>
                                         <TableCell
-                                            colSpan={7}
+                                            colSpan={8}
                                             className="py-8 text-center text-slate-500"
                                         >
-                                            No payments collected yet.
+                                            {paymentStudentFilter !== "all" ||
+                                            paymentFromDate ||
+                                            paymentToDate
+                                                ? "No payments match the selected filters."
+                                                : "No payments collected yet."}
                                         </TableCell>
                                     </TableRow>
                                 )}

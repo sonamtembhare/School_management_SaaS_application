@@ -26,6 +26,9 @@ export const tenants = pgTable("tenants", {
 
     pincode: varchar("pincode", { length: 10 }),
 
+    // Main school profile / branding photo object key (Tigris)
+    profileImageKey: text("profile_image_key"),
+
     isActive: boolean("is_active").notNull().default(true),
 
     createdAt: timestamp("created_at").defaultNow().notNull(),

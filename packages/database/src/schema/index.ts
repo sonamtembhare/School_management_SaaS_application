@@ -36,3 +36,5 @@ export * from "./announcements.js";
 export * from "./notifications.js";
 export * from "./audit-logs.js";
 export * from "./student-fee-assignments.js";
+
+export * from "./school-gallery-images.js";

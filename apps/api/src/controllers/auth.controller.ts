@@ -266,6 +266,7 @@ export async function login(
                 tenantId: user.tenantId,
                 name: user.name,
                 email: user.email,
+                role: userRole?.name || "SCHOOL_OWNER",
                 accessToken,
                 refreshToken,
             },
@@ -508,9 +509,19 @@ export async function getMe(
             });
         }
 
+        const [userRole] = await db
+            .select({ name: roles.name })
+            .from(userRoles)
+            .innerJoin(roles, eq(userRoles.roleId, roles.id))
+            .where(eq(userRoles.userId, user.id))
+            .limit(1);
+
         return res.status(200).json({
             success: true,
-            data: user,
+            data: {
+                ...user,
+                role: userRole?.name ?? null,
+            },
         });
     } catch (error) {
         console.error("Get profile error:", error);

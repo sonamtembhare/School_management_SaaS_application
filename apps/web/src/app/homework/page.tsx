@@ -671,7 +671,7 @@ export default function HomeworkPage() {
             : "No homework yet. Create the first assignment to get started.";
 
     return (
-        <div className="min-h-screen bg-slate-50 p-4 md:p-8">
+        <div className="bg-slate-50 p-4 sm:p-6 lg:p-8">
             <div className="mx-auto max-w-7xl space-y-6">
                 <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
                     <div>

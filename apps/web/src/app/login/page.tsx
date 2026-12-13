@@ -6,6 +6,31 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { API_BASE_URL } from "@/lib/api-url";
 
+function getRoleFromAccessToken(token: string): string | null {
+    try {
+        const payload = token.split(".")[1];
+
+        if (!payload) {
+            return null;
+        }
+
+        const base64 = payload
+            .replace(/-/g, "+")
+            .replace(/_/g, "/");
+        const padded = base64.padEnd(
+            base64.length + ((4 - (base64.length % 4)) % 4),
+            "="
+        );
+        const decoded = JSON.parse(atob(padded));
+
+        return typeof decoded?.role === "string"
+            ? decoded.role
+            : null;
+    } catch {
+        return null;
+    }
+}
+
 export default function LoginPage() {
     const router = useRouter();
 
@@ -44,9 +69,21 @@ export default function LoginPage() {
                 throw new Error("Access token not received from server");
             }
 
+            const role =
+                getRoleFromAccessToken(accessToken) ??
+                result.data?.role;
+
             localStorage.setItem("accessToken", accessToken);
 
-            router.push("/dashboard");
+            if (role) {
+                localStorage.setItem("userRole", role);
+            } else {
+                localStorage.removeItem("userRole");
+            }
+
+            router.push(
+                role === "ACCOUNTANT" ? "/fees" : "/dashboard"
+            );
         } catch (err) {
             setError(
                 err instanceof Error ? err.message : "Something went wrong"

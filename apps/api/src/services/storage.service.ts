@@ -69,3 +69,102 @@ export const getStudentDocumentUrl = async (key: string) => {
         expiresIn: 60,
     });
 };
+
+// --------------------------------------------------
+// School branding / gallery images
+// Reuses the same Tigris S3 client as student documents.
+// --------------------------------------------------
+
+// Signed image URLs are short-lived (15 minutes).
+export const SCHOOL_IMAGE_URL_EXPIRY_SECONDS = 15 * 60;
+
+const SCHOOL_IMAGE_EXTENSION_BY_MIME: Record<string, string> = {
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+};
+
+function resolveSchoolImageExtension(mimeType: string): string | null {
+    return SCHOOL_IMAGE_EXTENSION_BY_MIME[mimeType] ?? null;
+}
+
+function sanitizeFolderSegment(value: string): string {
+    return value.toLowerCase().replace(/[^a-z0-9_-]/g, "");
+}
+
+async function putSchoolImageObject(
+    key: string,
+    file: Express.Multer.File,
+    mimeType: string
+) {
+    await s3Client.send(
+        new PutObjectCommand({
+            Bucket: bucket,
+            Key: key,
+            Body: file.buffer,
+            ContentType: mimeType,
+        })
+    );
+}
+
+export const uploadSchoolProfileImage = async (
+    tenantId: string,
+    file: Express.Multer.File,
+    mimeType: string
+) => {
+    const extension = resolveSchoolImageExtension(mimeType);
+
+    if (!extension) {
+        throw new Error("UNSUPPORTED_IMAGE_TYPE");
+    }
+
+    // Never trust user-supplied filenames; key is a namespaced UUID.
+    const key = `schools/${sanitizeFolderSegment(
+        tenantId
+    )}/profile/${randomUUID()}${extension}`;
+
+    await putSchoolImageObject(key, file, mimeType);
+
+    return key;
+};
+
+export const uploadSchoolGalleryImage = async (
+    tenantId: string,
+    category: string,
+    file: Express.Multer.File,
+    mimeType: string
+) => {
+    const extension = resolveSchoolImageExtension(mimeType);
+
+    if (!extension) {
+        throw new Error("UNSUPPORTED_IMAGE_TYPE");
+    }
+
+    const key = `schools/${sanitizeFolderSegment(
+        tenantId
+    )}/gallery/${sanitizeFolderSegment(category)}/${randomUUID()}${extension}`;
+
+    await putSchoolImageObject(key, file, mimeType);
+
+    return key;
+};
+
+export const deleteSchoolImage = async (key: string) => {
+    await s3Client.send(
+        new DeleteObjectCommand({
+            Bucket: bucket,
+            Key: key,
+        })
+    );
+};
+
+export const getSchoolImageUrl = async (key: string) => {
+    const command = new GetObjectCommand({
+        Bucket: bucket,
+        Key: key,
+    });
+
+    return getSignedUrl(s3Client, command, {
+        expiresIn: SCHOOL_IMAGE_URL_EXPIRY_SECONDS,
+    });
+};

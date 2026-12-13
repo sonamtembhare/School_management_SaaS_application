@@ -6,6 +6,7 @@ import {
     students,
     feeStructures,
     feePayments,
+    users,
 } from "@school-saas/database";
 
 import { getDatabase } from "../config/db.js";
@@ -65,6 +66,9 @@ export async function getStudentFeeAssignments(
             .select({
                 id: studentFeeAssignments.id,
                 studentId: studentFeeAssignments.studentId,
+                studentFirstName: students.firstName,
+                studentLastName: students.lastName,
+                studentAdmissionNumber: students.admissionNumber,
                 feeStructureId: studentFeeAssignments.feeStructureId,
                 feeName: feeStructures.feeName,
                 amount: studentFeeAssignments.amount,
@@ -76,7 +80,10 @@ export async function getStudentFeeAssignments(
             .from(studentFeeAssignments)
             .leftJoin(
                 students,
-                eq(studentFeeAssignments.studentId, students.id)
+                and(
+                    eq(studentFeeAssignments.studentId, students.id),
+                    eq(students.tenantId, tenantId)
+                )
             )
             .leftJoin(
                 feeStructures,
@@ -552,6 +559,8 @@ export async function getStudentFeePayments(
                     feePayments.transactionReference,
                 paymentDate: feePayments.paymentDate,
                 status: feePayments.status,
+                receivedBy: feePayments.receivedBy,
+                receivedByName: users.name,
                 createdAt: feePayments.createdAt,
             })
             .from(feePayments)
@@ -564,6 +573,13 @@ export async function getStudentFeePayments(
                 eq(
                     feePayments.feeStructureId,
                     feeStructures.id
+                )
+            )
+            .leftJoin(
+                users,
+                and(
+                    eq(feePayments.receivedBy, users.id),
+                    eq(users.tenantId, tenantId)
                 )
             )
             .where(eq(feePayments.tenantId, tenantId))

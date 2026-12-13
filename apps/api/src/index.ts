@@ -20,6 +20,7 @@ import homeworkRoutes from "./routes/homework.routes.js";
 import timetableRoutes from "./routes/timetable.routes.js";
 import dashboardRoutes from "./routes/dashboard.routes.js";
 import superAdminRoutes from "./routes/super-admin.routes.js";
+import schoolRoutes from "./routes/school.routes.js";
 
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
@@ -60,6 +61,7 @@ app.use("/api/homework", homeworkRoutes);
 app.use("/api/timetable", timetableRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/super-admin", superAdminRoutes);
+app.use("/api/school", schoolRoutes);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);

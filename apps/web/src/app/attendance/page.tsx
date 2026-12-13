@@ -111,7 +111,7 @@ export default function AttendancePage() {
     }
 
     return (
-        <div className="min-h-screen bg-slate-50 p-6">
+        <div className="bg-slate-50 p-4 sm:p-6 lg:p-8">
             <div className="mx-auto max-w-7xl space-y-6">
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div>
