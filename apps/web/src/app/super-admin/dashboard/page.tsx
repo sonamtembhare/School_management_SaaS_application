@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { useGetPlatformOverviewQuery } from "@/lib/api";
+import { clearApiCache } from "@/store/store";
 import {
     formatNumber,
     formatPercent,
@@ -84,6 +85,7 @@ export default function SuperAdminDashboardPage() {
         if (errorStatus === 401) {
             localStorage.removeItem("platformAccessToken");
             localStorage.removeItem("platformRefreshToken");
+            clearApiCache();
             router.replace("/super-admin/login");
         }
     }, [errorStatus, router]);

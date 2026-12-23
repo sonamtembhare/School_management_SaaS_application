@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { API_BASE_URL } from "@/lib/api-url";
+import { clearApiCache } from "@/store/store";
 
 export default function SuperAdminLoginPage() {
     const router = useRouter();
@@ -44,6 +45,7 @@ export default function SuperAdminLoginPage() {
                 throw new Error("Access token not received from server");
             }
 
+            clearApiCache();
             localStorage.setItem("platformAccessToken", platformAccessToken);
 
             router.push("/super-admin/dashboard");

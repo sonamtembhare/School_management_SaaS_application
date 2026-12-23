@@ -14,3 +14,11 @@ export const store = configureStore({
 
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;
+
+// Clear all cached tenant/platform API data whenever the authenticated
+// account changes, so a previous user's data is never shown after switching
+// accounts in the same browser session.
+export function clearApiCache() {
+    store.dispatch(api.util.resetApiState());
+    store.dispatch(superAdminApi.util.resetApiState());
+}

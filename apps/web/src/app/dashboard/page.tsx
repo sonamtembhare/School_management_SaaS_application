@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 import { useGetDashboardQuery, useGetSchoolGalleryQuery, useGetSchoolProfileQuery } from "@/lib/api";
+import { clearApiCache } from "@/store/store";
 import {
     formatCurrency,
     formatDate,
@@ -295,6 +296,7 @@ export default function DashboardPage() {
         if (errorStatus === 401) {
             localStorage.removeItem("accessToken");
             localStorage.removeItem("userRole");
+            clearApiCache();
             router.replace("/login");
         }
     }, [errorStatus, router]);
@@ -302,6 +304,7 @@ export default function DashboardPage() {
     const handleSignIn = () => {
         localStorage.removeItem("accessToken");
         localStorage.removeItem("userRole");
+        clearApiCache();
         router.replace("/login");
     };
 

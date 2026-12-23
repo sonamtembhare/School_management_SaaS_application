@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { API_BASE_URL } from "@/lib/api-url";
+import { clearApiCache } from "@/store/store";
 
 function getRoleFromAccessToken(token: string): string | null {
     try {
@@ -73,6 +74,10 @@ export default function LoginPage() {
                 getRoleFromAccessToken(accessToken) ??
                 result.data?.role;
 
+            // Drop any cached data from the previously signed-in account
+            // before storing the new token, so its tenant data cannot be
+            // rendered while the new account's queries are loading.
+            clearApiCache();
             localStorage.setItem("accessToken", accessToken);
 
             if (role) {

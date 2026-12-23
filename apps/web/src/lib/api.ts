@@ -868,6 +868,10 @@ export type CreateFinanceReconciliationBody = {
 export const api = createApi({
     reducerPath: "api",
 
+    // Always refresh tenant-scoped data when a view remounts, in addition
+    // to clearing the cache on login/logout.
+    refetchOnMountOrArgChange: true,
+
     baseQuery: fetchBaseQuery({
         baseUrl: API_BASE_URL,
 
@@ -1089,15 +1093,18 @@ export const api = createApi({
         getDashboard: builder.query<DashboardResponse, void>({
             query: () => "/api/dashboard/",
             providesTags: ["Dashboard"],
+            keepUnusedDataFor: 0,
         }),
 
         // School branding / gallery
+        // Tenant-scoped: never reuse cached data across account switches.
         getSchoolProfile: builder.query<
             ApiResponse<SchoolProfile>,
             void
         >({
             query: () => "/api/school/profile",
             providesTags: ["School"],
+            keepUnusedDataFor: 0,
         }),
 
         getSchoolGallery: builder.query<
@@ -1106,6 +1113,7 @@ export const api = createApi({
         >({
             query: () => "/api/school/gallery",
             providesTags: ["SchoolGallery"],
+            keepUnusedDataFor: 0,
         }),
 
         uploadSchoolProfilePhoto: builder.mutation<

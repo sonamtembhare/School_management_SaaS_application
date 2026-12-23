@@ -38,6 +38,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { useGetSchoolProfileQuery } from "@/lib/api";
+import { clearApiCache } from "@/store/store";
 
 type NavItem = {
     label: string;
@@ -315,6 +316,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const handleLogout = () => {
         localStorage.removeItem("accessToken");
         localStorage.removeItem("userRole");
+        clearApiCache();
         router.replace("/login");
     };
 
