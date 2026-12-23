@@ -78,7 +78,7 @@ export type TimetableQueryParams = {
 };
 
 const buildQueryString = (
-    params?: Record<string, string | undefined>
+    params?: Record<string, string | number | boolean | undefined>
 ): string => {
     if (!params) return "";
 
@@ -86,7 +86,7 @@ const buildQueryString = (
 
     Object.entries(params).forEach(([key, value]) => {
         if (value !== undefined && value !== "") {
-            searchParams.set(key, value);
+            searchParams.set(key, String(value));
         }
     });
 
@@ -381,6 +381,487 @@ export type TimetableOptions = {
 };
 
 // --------------------------------------------------
+// Finance Types
+// --------------------------------------------------
+
+export type FinancePagination = {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+};
+
+export type FinancePaged<T> = ApiResponse<{
+    items: T[];
+    pagination: FinancePagination;
+}>;
+
+export type FinanceAccount = {
+    id: string;
+    code: string;
+    name: string;
+    type: string;
+    parentId: string | null;
+    isCash: boolean;
+    isSystem: boolean;
+    isActive: boolean;
+    openingBalance: string;
+    openingDate: string | null;
+    description: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type FinanceCategory = {
+    id: string;
+    kind: string;
+    name: string;
+    accountId: string | null;
+    accountCode: string | null;
+    accountName: string | null;
+    isSystem: boolean;
+    isActive: boolean;
+    description: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type FinanceIncome = {
+    id: string;
+    categoryId: string;
+    categoryName?: string | null;
+    amount: string;
+    incomeDate: string;
+    paymentMode: string;
+    bankAccountId: string | null;
+    bankName?: string | null;
+    accountNumberLast4?: string | null;
+    referenceNumber: string | null;
+    description: string | null;
+    receiptKey: string | null;
+    status: string;
+    journalId: string | null;
+    voucherNumber?: string | null;
+    createdBy: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type FinanceExpense = {
+    id: string;
+    categoryId: string;
+    categoryName?: string | null;
+    amount: string;
+    expenseDate: string;
+    paymentMode: string;
+    bankAccountId: string | null;
+    bankName?: string | null;
+    accountNumberLast4?: string | null;
+    vendorName: string | null;
+    invoiceNumber: string | null;
+    description: string | null;
+    receiptKey: string | null;
+    approvalStatus: string;
+    approvedBy: string | null;
+    approverName?: string | null;
+    approvedAt: string | null;
+    status: string;
+    journalId: string | null;
+    voucherNumber?: string | null;
+    createdBy: string | null;
+    creatorName?: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type FinanceJournalLine = {
+    id: string;
+    accountId: string;
+    accountCode: string;
+    accountName: string;
+    debit: string;
+    credit: string;
+    description: string | null;
+    createdAt: string;
+};
+
+export type FinanceJournal = {
+    id: string;
+    voucherNumber: string;
+    voucherType: string;
+    entryDate: string;
+    narration: string | null;
+    referenceType: string | null;
+    referenceId: string | null;
+    status: string;
+    reversalOfId: string | null;
+    totalDebit: string;
+    totalCredit: string;
+    postedBy: string | null;
+    postedByName?: string | null;
+    postedAt: string | null;
+    createdAt: string;
+    lineCount?: number;
+    lines?: FinanceJournalLine[];
+};
+
+export type FinanceBankAccount = {
+    id: string;
+    bankName: string;
+    accountName: string;
+    accountNumberLast4: string;
+    branch: string | null;
+    ifsc: string | null;
+    openingBalance: string;
+    openingDate: string | null;
+    accountId: string;
+    ledgerCode?: string;
+    ledgerName?: string;
+    isActive: boolean;
+    createdBy: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type FinanceBankTransaction = {
+    id: string;
+    bankAccountId: string;
+    bankName?: string;
+    accountNumberLast4?: string;
+    transactionDate: string;
+    type: string;
+    amount: string;
+    reference: string | null;
+    description: string | null;
+    transferGroupId: string | null;
+    reconciliationId: string | null;
+    journalId: string | null;
+    createdBy: string | null;
+    createdAt: string;
+};
+
+export type FinanceReconciliation = {
+    id: string;
+    bankAccountId: string;
+    bankName?: string;
+    accountNumberLast4?: string;
+    statementDate: string;
+    statementBalance: string;
+    bookBalance: string;
+    difference: string;
+    status: string;
+    notes: string | null;
+    reconciledBy: string | null;
+    reconciledAt: string | null;
+    createdAt: string;
+    transactionCount?: number;
+    transactions?: Array<{
+        id: string;
+        transactionDate: string;
+        type: string;
+        amount: string;
+        reference: string | null;
+        description: string | null;
+        journalId: string | null;
+    }>;
+};
+
+export type FinanceFeeCollection = {
+    id: string;
+    studentId: string;
+    studentFirstName: string | null;
+    studentLastName: string | null;
+    studentAdmissionNumber: string | null;
+    feeStructureId: string;
+    feeName: string | null;
+    amount: string;
+    paymentMethod: string;
+    transactionReference: string | null;
+    paymentDate: string;
+    status: string;
+    receivedBy: string | null;
+    createdAt: string;
+    journalId: string | null;
+    voucherNumber: string | null;
+    journalEntryDate: string | null;
+};
+
+export type FinanceSummary = {
+    period: {
+        fromDate: string | null;
+        toDate: string | null;
+    };
+    totals: {
+        income: string;
+        incomeCount: number;
+        expenses: string;
+        expenseCount: number;
+        net: string;
+        pendingExpenses: string;
+        pendingExpenseCount: number;
+    };
+    incomeByCategory: Array<{
+        categoryId: string;
+        categoryName: string;
+        total: string;
+        count: number;
+    }>;
+    expenseByCategory: Array<{
+        categoryId: string;
+        categoryName: string;
+        total: string;
+        count: number;
+    }>;
+    monthlyTrend: Array<{
+        month: string;
+        income: string;
+        expense: string;
+    }>;
+    accountBalances: Array<{
+        id: string;
+        code: string;
+        name: string;
+        type: string;
+        isCash: boolean;
+        balance: string;
+    }>;
+    bankAccounts: Array<{
+        id: string;
+        bankName: string;
+        accountName: string;
+        accountNumberLast4: string;
+        branch: string | null;
+        ifsc: string | null;
+        accountId: string;
+        isActive: boolean;
+        bookBalance: string;
+    }>;
+    recentIncome: Array<{
+        id: string;
+        amount: string;
+        incomeDate: string;
+        categoryName: string;
+        referenceNumber: string | null;
+        description: string | null;
+        createdAt: string;
+    }>;
+    recentExpenses: Array<{
+        id: string;
+        amount: string;
+        expenseDate: string;
+        categoryName: string;
+        vendorName: string | null;
+        description: string | null;
+        approvalStatus: string;
+        status: string;
+        createdAt: string;
+    }>;
+};
+
+export type FinanceTrialBalance = {
+    period: {
+        fromDate: string | null;
+        toDate: string | null;
+    };
+    accounts: Array<{
+        accountId: string;
+        code: string;
+        name: string;
+        type: string;
+        debit: string;
+        credit: string;
+        net: string;
+    }>;
+    totals: {
+        debit: string;
+        credit: string;
+        balanced: boolean;
+    };
+};
+
+export type FinanceAuditLog = {
+    id: string;
+    tenantId: string | null;
+    userId: string | null;
+    action: string;
+    resource: string;
+    resourceId: string | null;
+    oldValues: Record<string, unknown> | null;
+    newValues: Record<string, unknown> | null;
+    ipAddress: string | null;
+    userAgent: string | null;
+    createdAt: string;
+};
+
+export type FinanceListQuery = {
+    page?: number;
+    limit?: number;
+    search?: string;
+};
+
+export type FinancePeriodQuery = {
+    fromDate?: string;
+    toDate?: string;
+};
+
+export type FinanceAccountQuery = FinanceListQuery & {
+    type?: string;
+    isActive?: string;
+};
+
+export type FinanceCategoryQuery = FinanceListQuery & {
+    kind?: string;
+    isActive?: string;
+};
+
+export type FinanceIncomeQuery = FinanceListQuery & {
+    categoryId?: string;
+    status?: string;
+    paymentMode?: string;
+    fromDate?: string;
+    toDate?: string;
+};
+
+export type FinanceExpenseQuery = FinanceListQuery & {
+    categoryId?: string;
+    approvalStatus?: string;
+    status?: string;
+    paymentMode?: string;
+    fromDate?: string;
+    toDate?: string;
+};
+
+export type FinanceJournalQuery = FinanceListQuery & {
+    voucherType?: string;
+    status?: string;
+    referenceType?: string;
+    fromDate?: string;
+    toDate?: string;
+};
+
+export type FinanceBankAccountQuery = FinanceListQuery & {
+    isActive?: string;
+};
+
+export type FinanceBankTransactionQuery = FinanceListQuery & {
+    bankAccountId?: string;
+    type?: string;
+    isReconciled?: string;
+    fromDate?: string;
+    toDate?: string;
+};
+
+export type FinanceReconciliationQuery = FinanceListQuery & {
+    bankAccountId?: string;
+    status?: string;
+    fromDate?: string;
+    toDate?: string;
+};
+
+export type FinanceFeeCollectionQuery = FinanceListQuery & {
+    studentId?: string;
+    posted?: string;
+    fromDate?: string;
+    toDate?: string;
+};
+
+export type FinanceAuditQuery = FinanceListQuery & {
+    resource?: string;
+    resourceId?: string;
+    action?: string;
+    fromDate?: string;
+    toDate?: string;
+};
+
+export type CreateFinanceAccountBody = {
+    code: string;
+    name: string;
+    type: string;
+    parentId?: string | null;
+    isCash?: boolean;
+    openingBalance?: string;
+    openingDate?: string | null;
+    description?: string;
+};
+
+export type UpdateFinanceAccountBody =
+    Partial<CreateFinanceAccountBody> & { isActive?: boolean };
+
+export type CreateFinanceCategoryBody = {
+    kind: string;
+    name: string;
+    accountId: string;
+    description?: string;
+};
+
+export type UpdateFinanceCategoryBody =
+    Partial<CreateFinanceCategoryBody> & { isActive?: boolean };
+
+export type CreateFinanceIncomeBody = {
+    categoryId: string;
+    amount: string;
+    incomeDate: string;
+    paymentMode: string;
+    bankAccountId?: string | null;
+    referenceNumber?: string;
+    description?: string;
+    receiptKey?: string;
+};
+
+export type CreateFinanceExpenseBody = {
+    categoryId: string;
+    amount: string;
+    expenseDate: string;
+    paymentMode: string;
+    bankAccountId?: string | null;
+    vendorName?: string;
+    invoiceNumber?: string;
+    description?: string;
+    receiptKey?: string;
+};
+
+export type CreateFinanceJournalBody = {
+    voucherType: string;
+    entryDate: string;
+    narration?: string;
+    lines: Array<{
+        accountId: string;
+        debit?: string;
+        credit?: string;
+        description?: string;
+    }>;
+};
+
+export type CreateFinanceBankAccountBody = {
+    bankName: string;
+    accountName: string;
+    accountNumber: string;
+    branch?: string;
+    ifsc?: string;
+    openingBalance?: string;
+    openingDate?: string | null;
+    accountId?: string;
+    isActive?: boolean;
+};
+
+export type CreateFinanceBankTransactionBody = {
+    bankAccountId: string;
+    transactionDate: string;
+    type: string;
+    amount: string;
+    reference?: string;
+    description?: string;
+};
+
+export type CreateFinanceReconciliationBody = {
+    bankAccountId: string;
+    statementDate: string;
+    statementBalance: string;
+    transactionIds?: string[];
+    notes?: string;
+};
+
+// --------------------------------------------------
 // School API
 // --------------------------------------------------
 
@@ -422,6 +903,17 @@ export const api = createApi({
         "TimetableOptions",
         "School",
         "SchoolGallery",
+        "FinanceAccounts",
+        "FinanceCategories",
+        "FinanceIncome",
+        "FinanceExpenses",
+        "FinanceJournals",
+        "FinanceBankAccounts",
+        "FinanceBankTransactions",
+        "FinanceReconciliations",
+        "FinanceFeeCollections",
+        "FinanceSummary",
+        "FinanceAudit",
     ],
 
     endpoints: (builder) => ({
@@ -846,6 +1338,635 @@ export const api = createApi({
             query: (id) => `/api/timetable/${id}`,
             providesTags: ["Timetable"],
         }),
+
+        // --------------------------------------------------
+        // Finance
+        // --------------------------------------------------
+
+        setupFinance: builder.mutation<ApiResponse<unknown>, void>({
+            query: () => ({
+                url: "/api/finance/setup",
+                method: "POST",
+            }),
+            invalidatesTags: [
+                "FinanceAccounts",
+                "FinanceCategories",
+                "FinanceSummary",
+            ],
+        }),
+
+        // Accounts
+        getFinanceAccounts: builder.query<
+            FinancePaged<FinanceAccount>,
+            FinanceAccountQuery | void
+        >({
+            query: (params) =>
+                `/api/finance/accounts${buildQueryString(
+                    params as
+                        | Record<string, string | number | boolean | undefined>
+                        | undefined
+                )}`,
+            providesTags: ["FinanceAccounts"],
+        }),
+
+        getFinanceAccountById: builder.query<
+            ApiResponse<
+                FinanceAccount & {
+                    parent: {
+                        id: string;
+                        code: string;
+                        name: string;
+                    } | null;
+                    usage: {
+                        journalLines: number;
+                        categories: number;
+                        bankAccounts: number;
+                    };
+                }
+            >,
+            string
+        >({
+            query: (id) => `/api/finance/accounts/${id}`,
+            providesTags: ["FinanceAccounts"],
+        }),
+
+        createFinanceAccount: builder.mutation<
+            ApiResponse<FinanceAccount>,
+            CreateFinanceAccountBody
+        >({
+            query: (body) => ({
+                url: "/api/finance/accounts",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["FinanceAccounts", "FinanceSummary"],
+        }),
+
+        updateFinanceAccount: builder.mutation<
+            ApiResponse<FinanceAccount>,
+            { id: string; body: UpdateFinanceAccountBody }
+        >({
+            query: ({ id, body }) => ({
+                url: `/api/finance/accounts/${id}`,
+                method: "PUT",
+                body,
+            }),
+            invalidatesTags: ["FinanceAccounts", "FinanceSummary"],
+        }),
+
+        updateFinanceAccountStatus: builder.mutation<
+            ApiResponse<FinanceAccount>,
+            { id: string; isActive: boolean }
+        >({
+            query: ({ id, isActive }) => ({
+                url: `/api/finance/accounts/${id}/status`,
+                method: "PATCH",
+                body: { isActive },
+            }),
+            invalidatesTags: ["FinanceAccounts", "FinanceSummary"],
+        }),
+
+        deleteFinanceAccount: builder.mutation<
+            ApiResponse<{ id: string }>,
+            string
+        >({
+            query: (id) => ({
+                url: `/api/finance/accounts/${id}`,
+                method: "DELETE",
+            }),
+            invalidatesTags: ["FinanceAccounts", "FinanceSummary"],
+        }),
+
+        // Categories
+        getFinanceCategories: builder.query<
+            FinancePaged<FinanceCategory>,
+            FinanceCategoryQuery | void
+        >({
+            query: (params) =>
+                `/api/finance/categories${buildQueryString(
+                    params as
+                        | Record<string, string | number | boolean | undefined>
+                        | undefined
+                )}`,
+            providesTags: ["FinanceCategories"],
+        }),
+
+        createFinanceCategory: builder.mutation<
+            ApiResponse<FinanceCategory>,
+            CreateFinanceCategoryBody
+        >({
+            query: (body) => ({
+                url: "/api/finance/categories",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["FinanceCategories"],
+        }),
+
+        updateFinanceCategory: builder.mutation<
+            ApiResponse<FinanceCategory>,
+            { id: string; body: UpdateFinanceCategoryBody }
+        >({
+            query: ({ id, body }) => ({
+                url: `/api/finance/categories/${id}`,
+                method: "PUT",
+                body,
+            }),
+            invalidatesTags: ["FinanceCategories"],
+        }),
+
+        updateFinanceCategoryStatus: builder.mutation<
+            ApiResponse<FinanceCategory>,
+            { id: string; isActive: boolean }
+        >({
+            query: ({ id, isActive }) => ({
+                url: `/api/finance/categories/${id}/status`,
+                method: "PATCH",
+                body: { isActive },
+            }),
+            invalidatesTags: ["FinanceCategories"],
+        }),
+
+        deleteFinanceCategory: builder.mutation<
+            ApiResponse<{ id: string }>,
+            string
+        >({
+            query: (id) => ({
+                url: `/api/finance/categories/${id}`,
+                method: "DELETE",
+            }),
+            invalidatesTags: ["FinanceCategories"],
+        }),
+
+        // Income
+        getFinanceIncome: builder.query<
+            FinancePaged<FinanceIncome>,
+            FinanceIncomeQuery | void
+        >({
+            query: (params) =>
+                `/api/finance/income${buildQueryString(
+                    params as
+                        | Record<string, string | number | boolean | undefined>
+                        | undefined
+                )}`,
+            providesTags: ["FinanceIncome"],
+        }),
+
+        getFinanceIncomeById: builder.query<
+            ApiResponse<
+                FinanceIncome & {
+                    category: {
+                        id: string;
+                        name: string;
+                        kind: string;
+                    } | null;
+                    bankAccount: FinanceBankAccount | null;
+                }
+            >,
+            string
+        >({
+            query: (id) => `/api/finance/income/${id}`,
+            providesTags: ["FinanceIncome"],
+        }),
+
+        createFinanceIncome: builder.mutation<
+            ApiResponse<{ income: FinanceIncome; journal: FinanceJournal }>,
+            CreateFinanceIncomeBody
+        >({
+            query: (body) => ({
+                url: "/api/finance/income",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: [
+                "FinanceIncome",
+                "FinanceJournals",
+                "FinanceBankTransactions",
+                "FinanceSummary",
+                "FinanceAccounts",
+            ],
+        }),
+
+        updateFinanceIncome: builder.mutation<
+            ApiResponse<FinanceIncome>,
+            {
+                id: string;
+                body: {
+                    referenceNumber?: string | null;
+                    description?: string | null;
+                    receiptKey?: string | null;
+                };
+            }
+        >({
+            query: ({ id, body }) => ({
+                url: `/api/finance/income/${id}`,
+                method: "PUT",
+                body,
+            }),
+            invalidatesTags: ["FinanceIncome"],
+        }),
+
+        reverseFinanceIncome: builder.mutation<
+            ApiResponse<unknown>,
+            { id: string; narration?: string }
+        >({
+            query: ({ id, narration }) => ({
+                url: `/api/finance/income/${id}/reverse`,
+                method: "POST",
+                body: { narration },
+            }),
+            invalidatesTags: [
+                "FinanceIncome",
+                "FinanceJournals",
+                "FinanceBankTransactions",
+                "FinanceSummary",
+                "FinanceAccounts",
+            ],
+        }),
+
+        // Expenses
+        getFinanceExpenses: builder.query<
+            FinancePaged<FinanceExpense>,
+            FinanceExpenseQuery | void
+        >({
+            query: (params) =>
+                `/api/finance/expenses${buildQueryString(
+                    params as
+                        | Record<string, string | number | boolean | undefined>
+                        | undefined
+                )}`,
+            providesTags: ["FinanceExpenses"],
+        }),
+
+        getFinanceExpenseById: builder.query<
+            ApiResponse<
+                FinanceExpense & {
+                    category: {
+                        id: string;
+                        name: string;
+                        kind: string;
+                    } | null;
+                    bankAccount: FinanceBankAccount | null;
+                }
+            >,
+            string
+        >({
+            query: (id) => `/api/finance/expenses/${id}`,
+            providesTags: ["FinanceExpenses"],
+        }),
+
+        createFinanceExpense: builder.mutation<
+            ApiResponse<FinanceExpense>,
+            CreateFinanceExpenseBody
+        >({
+            query: (body) => ({
+                url: "/api/finance/expenses",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["FinanceExpenses", "FinanceSummary"],
+        }),
+
+        updateFinanceExpense: builder.mutation<
+            ApiResponse<FinanceExpense>,
+            { id: string; body: Partial<CreateFinanceExpenseBody> }
+        >({
+            query: ({ id, body }) => ({
+                url: `/api/finance/expenses/${id}`,
+                method: "PUT",
+                body,
+            }),
+            invalidatesTags: ["FinanceExpenses", "FinanceSummary"],
+        }),
+
+        approveFinanceExpense: builder.mutation<
+            ApiResponse<FinanceExpense>,
+            string
+        >({
+            query: (id) => ({
+                url: `/api/finance/expenses/${id}/approve`,
+                method: "POST",
+            }),
+            invalidatesTags: ["FinanceExpenses", "FinanceSummary"],
+        }),
+
+        rejectFinanceExpense: builder.mutation<
+            ApiResponse<FinanceExpense>,
+            { id: string; reason?: string }
+        >({
+            query: ({ id, reason }) => ({
+                url: `/api/finance/expenses/${id}/reject`,
+                method: "POST",
+                body: { reason },
+            }),
+            invalidatesTags: ["FinanceExpenses", "FinanceSummary"],
+        }),
+
+        postFinanceExpense: builder.mutation<
+            ApiResponse<unknown>,
+            string
+        >({
+            query: (id) => ({
+                url: `/api/finance/expenses/${id}/post`,
+                method: "POST",
+            }),
+            invalidatesTags: [
+                "FinanceExpenses",
+                "FinanceJournals",
+                "FinanceBankTransactions",
+                "FinanceSummary",
+                "FinanceAccounts",
+            ],
+        }),
+
+        reverseFinanceExpense: builder.mutation<
+            ApiResponse<unknown>,
+            { id: string; narration?: string }
+        >({
+            query: ({ id, narration }) => ({
+                url: `/api/finance/expenses/${id}/reverse`,
+                method: "POST",
+                body: { narration },
+            }),
+            invalidatesTags: [
+                "FinanceExpenses",
+                "FinanceJournals",
+                "FinanceBankTransactions",
+                "FinanceSummary",
+                "FinanceAccounts",
+            ],
+        }),
+
+        // Journals
+        getFinanceJournals: builder.query<
+            FinancePaged<FinanceJournal>,
+            FinanceJournalQuery | void
+        >({
+            query: (params) =>
+                `/api/finance/journals${buildQueryString(
+                    params as
+                        | Record<string, string | number | boolean | undefined>
+                        | undefined
+                )}`,
+            providesTags: ["FinanceJournals"],
+        }),
+
+        getFinanceJournalById: builder.query<
+            ApiResponse<FinanceJournal>,
+            string
+        >({
+            query: (id) => `/api/finance/journals/${id}`,
+            providesTags: ["FinanceJournals"],
+        }),
+
+        createFinanceJournal: builder.mutation<
+            ApiResponse<unknown>,
+            CreateFinanceJournalBody
+        >({
+            query: (body) => ({
+                url: "/api/finance/journals",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: [
+                "FinanceJournals",
+                "FinanceSummary",
+                "FinanceAccounts",
+            ],
+        }),
+
+        reverseFinanceJournal: builder.mutation<
+            ApiResponse<unknown>,
+            { id: string; narration?: string; entryDate?: string }
+        >({
+            query: ({ id, narration, entryDate }) => ({
+                url: `/api/finance/journals/${id}/reverse`,
+                method: "POST",
+                body: { narration, entryDate },
+            }),
+            invalidatesTags: [
+                "FinanceJournals",
+                "FinanceSummary",
+                "FinanceAccounts",
+            ],
+        }),
+
+        // Bank accounts
+        getFinanceBankAccounts: builder.query<
+            FinancePaged<FinanceBankAccount>,
+            FinanceBankAccountQuery | void
+        >({
+            query: (params) =>
+                `/api/finance/bank-accounts${buildQueryString(
+                    params as
+                        | Record<string, string | number | boolean | undefined>
+                        | undefined
+                )}`,
+            providesTags: ["FinanceBankAccounts"],
+        }),
+
+        getFinanceBankAccountById: builder.query<
+            ApiResponse<FinanceBankAccount>,
+            string
+        >({
+            query: (id) => `/api/finance/bank-accounts/${id}`,
+            providesTags: ["FinanceBankAccounts"],
+        }),
+
+        createFinanceBankAccount: builder.mutation<
+            ApiResponse<FinanceBankAccount>,
+            CreateFinanceBankAccountBody
+        >({
+            query: (body) => ({
+                url: "/api/finance/bank-accounts",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: [
+                "FinanceBankAccounts",
+                "FinanceAccounts",
+                "FinanceSummary",
+            ],
+        }),
+
+        updateFinanceBankAccount: builder.mutation<
+            ApiResponse<FinanceBankAccount>,
+            {
+                id: string;
+                body: Partial<CreateFinanceBankAccountBody> & {
+                    isActive?: boolean;
+                };
+            }
+        >({
+            query: ({ id, body }) => ({
+                url: `/api/finance/bank-accounts/${id}`,
+                method: "PUT",
+                body,
+            }),
+            invalidatesTags: ["FinanceBankAccounts", "FinanceSummary"],
+        }),
+
+        updateFinanceBankAccountStatus: builder.mutation<
+            ApiResponse<FinanceBankAccount>,
+            { id: string; isActive: boolean }
+        >({
+            query: ({ id, isActive }) => ({
+                url: `/api/finance/bank-accounts/${id}/status`,
+                method: "PATCH",
+                body: { isActive },
+            }),
+            invalidatesTags: ["FinanceBankAccounts", "FinanceSummary"],
+        }),
+
+        // Bank transactions
+        getFinanceBankTransactions: builder.query<
+            FinancePaged<FinanceBankTransaction>,
+            FinanceBankTransactionQuery | void
+        >({
+            query: (params) =>
+                `/api/finance/bank-transactions${buildQueryString(
+                    params as
+                        | Record<string, string | number | boolean | undefined>
+                        | undefined
+                )}`,
+            providesTags: ["FinanceBankTransactions"],
+        }),
+
+        createFinanceBankTransaction: builder.mutation<
+            ApiResponse<FinanceBankTransaction>,
+            CreateFinanceBankTransactionBody
+        >({
+            query: (body) => ({
+                url: "/api/finance/bank-transactions",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: [
+                "FinanceBankTransactions",
+                "FinanceSummary",
+            ],
+        }),
+
+        // Reconciliations
+        getFinanceReconciliations: builder.query<
+            FinancePaged<FinanceReconciliation>,
+            FinanceReconciliationQuery | void
+        >({
+            query: (params) =>
+                `/api/finance/reconciliations${buildQueryString(
+                    params as
+                        | Record<string, string | number | boolean | undefined>
+                        | undefined
+                )}`,
+            providesTags: ["FinanceReconciliations"],
+        }),
+
+        getFinanceReconciliationById: builder.query<
+            ApiResponse<FinanceReconciliation>,
+            string
+        >({
+            query: (id) => `/api/finance/reconciliations/${id}`,
+            providesTags: ["FinanceReconciliations"],
+        }),
+
+        createFinanceReconciliation: builder.mutation<
+            ApiResponse<{
+                reconciliation: FinanceReconciliation;
+                linkedTransactions: number;
+            }>,
+            CreateFinanceReconciliationBody
+        >({
+            query: (body) => ({
+                url: "/api/finance/reconciliations",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: [
+                "FinanceReconciliations",
+                "FinanceBankTransactions",
+            ],
+        }),
+
+        // Fee collections
+        getFinanceFeeCollections: builder.query<
+            FinancePaged<FinanceFeeCollection>,
+            FinanceFeeCollectionQuery | void
+        >({
+            query: (params) =>
+                `/api/finance/fee-collections${buildQueryString(
+                    params as
+                        | Record<string, string | number | boolean | undefined>
+                        | undefined
+                )}`,
+            providesTags: ["FinanceFeeCollections"],
+        }),
+
+        postFinanceFeeCollections: builder.mutation<
+            ApiResponse<{
+                postedCount: number;
+                alreadyPostedCount: number;
+                posted: Array<{
+                    paymentId: string;
+                    journalId: string;
+                    voucherNumber: string;
+                }>;
+                skippedPaymentIds: string[];
+            }>,
+            { paymentIds: string[] }
+        >({
+            query: (body) => ({
+                url: "/api/finance/fee-collections/post",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: [
+                "FinanceFeeCollections",
+                "FinanceJournals",
+                "FinanceBankTransactions",
+                "FinanceSummary",
+                "FinanceAccounts",
+            ],
+        }),
+
+        // Reports
+        getFinanceSummary: builder.query<
+            ApiResponse<FinanceSummary>,
+            FinancePeriodQuery | void
+        >({
+            query: (params) =>
+                `/api/finance/reports/summary${buildQueryString(
+                    params as
+                        | Record<string, string | number | boolean | undefined>
+                        | undefined
+                )}`,
+            providesTags: ["FinanceSummary"],
+        }),
+
+        getFinanceTrialBalance: builder.query<
+            ApiResponse<FinanceTrialBalance>,
+            FinancePeriodQuery | void
+        >({
+            query: (params) =>
+                `/api/finance/reports/trial-balance${buildQueryString(
+                    params as
+                        | Record<string, string | number | boolean | undefined>
+                        | undefined
+                )}`,
+            providesTags: ["FinanceSummary"],
+        }),
+
+        getFinanceAuditLog: builder.query<
+            FinancePaged<FinanceAuditLog>,
+            FinanceAuditQuery | void
+        >({
+            query: (params) =>
+                `/api/finance/audit${buildQueryString(
+                    params as
+                        | Record<string, string | number | boolean | undefined>
+                        | undefined
+                )}`,
+            providesTags: ["FinanceAudit"],
+        }),
     }),
 });
 
@@ -923,6 +2044,52 @@ export const {
     useCreateTimetableEntryMutation,
     useUpdateTimetableEntryMutation,
     useDeleteTimetableEntryMutation,
+
+    // Finance
+    useSetupFinanceMutation,
+    useGetFinanceAccountsQuery,
+    useGetFinanceAccountByIdQuery,
+    useCreateFinanceAccountMutation,
+    useUpdateFinanceAccountMutation,
+    useUpdateFinanceAccountStatusMutation,
+    useDeleteFinanceAccountMutation,
+    useGetFinanceCategoriesQuery,
+    useCreateFinanceCategoryMutation,
+    useUpdateFinanceCategoryMutation,
+    useUpdateFinanceCategoryStatusMutation,
+    useDeleteFinanceCategoryMutation,
+    useGetFinanceIncomeQuery,
+    useGetFinanceIncomeByIdQuery,
+    useCreateFinanceIncomeMutation,
+    useUpdateFinanceIncomeMutation,
+    useReverseFinanceIncomeMutation,
+    useGetFinanceExpensesQuery,
+    useGetFinanceExpenseByIdQuery,
+    useCreateFinanceExpenseMutation,
+    useUpdateFinanceExpenseMutation,
+    useApproveFinanceExpenseMutation,
+    useRejectFinanceExpenseMutation,
+    usePostFinanceExpenseMutation,
+    useReverseFinanceExpenseMutation,
+    useGetFinanceJournalsQuery,
+    useGetFinanceJournalByIdQuery,
+    useCreateFinanceJournalMutation,
+    useReverseFinanceJournalMutation,
+    useGetFinanceBankAccountsQuery,
+    useGetFinanceBankAccountByIdQuery,
+    useCreateFinanceBankAccountMutation,
+    useUpdateFinanceBankAccountMutation,
+    useUpdateFinanceBankAccountStatusMutation,
+    useGetFinanceBankTransactionsQuery,
+    useCreateFinanceBankTransactionMutation,
+    useGetFinanceReconciliationsQuery,
+    useGetFinanceReconciliationByIdQuery,
+    useCreateFinanceReconciliationMutation,
+    useGetFinanceFeeCollectionsQuery,
+    usePostFinanceFeeCollectionsMutation,
+    useGetFinanceSummaryQuery,
+    useGetFinanceTrialBalanceQuery,
+    useGetFinanceAuditLogQuery,
 } = api;
 
 // --------------------------------------------------

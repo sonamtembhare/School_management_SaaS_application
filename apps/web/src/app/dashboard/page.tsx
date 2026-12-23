@@ -54,6 +54,7 @@ import {
 import { StatCard } from "@/components/dashboard/stat-card";
 import { SchoolProfileHero } from "@/components/school/school-profile-hero";
 import { SchoolGallery } from "@/components/school/school-gallery";
+import { SchoolImageCredits } from "@/components/school/school-image-credits";
 import { SchoolImageManager } from "@/components/school/school-image-manager";
 import { cn } from "@/lib/utils";
 
@@ -792,6 +793,8 @@ export default function DashboardPage() {
                     isAdmin={canManageSchool}
                     onManage={() => setManagerOpen(true)}
                 />
+
+                <SchoolImageCredits />
 
                 {canManageSchool && (
                     <SchoolImageManager

@@ -42,4 +42,14 @@ export const defaultPermissions = [
     // School branding: granted only to SCHOOL_OWNER via the default
     // permission set. Never granted to ACCOUNTANT.
     { name: "school:update", resource: "school", action: "update" },
+
+    // Finance / accounting. SCHOOL_OWNER receives the full set via the
+    // default permission set; ACCOUNTANT receives read/create only via
+    // the provisioning script. Never granted to unrelated roles.
+    { name: "finance:read", resource: "finance", action: "read" },
+    { name: "finance:create", resource: "finance", action: "create" },
+    { name: "finance:update", resource: "finance", action: "update" },
+    { name: "finance:delete", resource: "finance", action: "delete" },
+    { name: "finance:approve", resource: "finance", action: "approve" },
+    { name: "finance:manage", resource: "finance", action: "manage" },
 ] as const;

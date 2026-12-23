@@ -48,6 +48,10 @@ export function SchoolGallery({
                         <p className="mt-1 text-sm text-muted-foreground">
                             Campus photos organised by category.
                         </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            Representative campus images — illustrative,
+                            not actual photographs of this school.
+                        </p>
                     </div>
 
                     {isAdmin && (

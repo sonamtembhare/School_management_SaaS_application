@@ -9,6 +9,7 @@ import {
     type ReactNode,
 } from "react";
 import {
+    BarChart3,
     BookOpen,
     CalendarClock,
     CalendarDays,
@@ -16,11 +17,19 @@ import {
     ChevronLeft,
     ChevronRight,
     ClipboardList,
+    FileClock,
     GraduationCap,
+    Landmark,
     LayoutDashboard,
+    ListTree,
     LogOut,
     Menu,
+    Receipt,
+    Scale,
     School,
+    Tags,
+    TrendingDown,
+    TrendingUp,
     Users,
     Wallet,
     X,
@@ -75,7 +84,64 @@ const navGroups: NavGroup[] = [
     },
     {
         label: "Finance",
-        items: [{ label: "Fees", href: "/fees", icon: Wallet }],
+        items: [
+            { label: "Fees", href: "/fees", icon: Wallet },
+            {
+                label: "Overview",
+                href: "/finance",
+                icon: LayoutDashboard,
+            },
+            {
+                label: "Income",
+                href: "/finance/income",
+                icon: TrendingUp,
+            },
+            {
+                label: "Expenses",
+                href: "/finance/expenses",
+                icon: TrendingDown,
+            },
+            {
+                label: "Chart of Accounts",
+                href: "/finance/accounts",
+                icon: ListTree,
+            },
+            {
+                label: "Categories",
+                href: "/finance/categories",
+                icon: Tags,
+            },
+            {
+                label: "Journals",
+                href: "/finance/journals",
+                icon: BookOpen,
+            },
+            {
+                label: "Bank Accounts",
+                href: "/finance/bank-accounts",
+                icon: Landmark,
+            },
+            {
+                label: "Reconciliation",
+                href: "/finance/reconciliations",
+                icon: Scale,
+            },
+            {
+                label: "Fee Collections",
+                href: "/finance/fee-collections",
+                icon: Receipt,
+            },
+            {
+                label: "Reports",
+                href: "/finance/reports",
+                icon: BarChart3,
+            },
+            {
+                label: "Audit Log",
+                href: "/finance/audit",
+                icon: FileClock,
+            },
+        ],
     },
     {
         label: "Examination",
@@ -103,6 +169,7 @@ const adminRoutes = [
     "/attendance",
     "/timetable",
     "/fees",
+    "/finance",
     "/exams",
     "/marks",
     "/homework",
@@ -120,9 +187,17 @@ function isAdminPath(pathname: string | null): boolean {
 }
 
 function getVisibleGroups(role: string | null): NavGroup[] {
-    // ACCOUNTANT is only authorized for fee-related navigation.
+    // ACCOUNTANT is only authorized for fee/finance navigation. The
+    // Finance audit log requires finance:manage, which only the owner has.
     if (role === "ACCOUNTANT") {
-        return navGroups.filter((group) => group.label === "Finance");
+        return navGroups
+            .filter((group) => group.label === "Finance")
+            .map((group) => ({
+                ...group,
+                items: group.items.filter(
+                    (item) => item.href !== "/finance/audit"
+                ),
+            }));
     }
 
     // SCHOOL_OWNER (and any other authorized school admin role) keeps
@@ -218,7 +293,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             return;
         }
 
-        if (role === "ACCOUNTANT" && pathname !== "/fees") {
+        if (
+            role === "ACCOUNTANT" &&
+            pathname !== "/fees" &&
+            !pathname.startsWith("/finance")
+        ) {
             router.replace("/fees");
         }
     }, [isAdmin, pathname, role, roleReady, router]);

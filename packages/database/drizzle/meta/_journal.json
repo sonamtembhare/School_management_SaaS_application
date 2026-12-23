@@ -50,6 +50,20 @@
       "when": 1797144881637,
       "tag": "0006_freezing_chimera",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797153059453,
+      "tag": "0007_public_earthquake",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797158198645,
+      "tag": "0008_moaning_talos",
+      "breakpoints": true
     }
   ]
 }

@@ -38,3 +38,13 @@ export * from "./audit-logs.js";
 export * from "./student-fee-assignments.js";
 
 export * from "./school-gallery-images.js";
+
+export * from "./finance-accounts.js";
+export * from "./finance-categories.js";
+export * from "./finance-journals.js";
+export * from "./finance-journal-lines.js";
+export * from "./finance-income.js";
+export * from "./finance-expenses.js";
+export * from "./finance-bank-accounts.js";
+export * from "./finance-bank-transactions.js";
+export * from "./finance-bank-reconciliations.js";

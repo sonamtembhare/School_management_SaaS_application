@@ -14,7 +14,12 @@ import {
 import { getDatabase } from "./config/db.js";
 
 const ACCOUNTANT_ROLE_NAME = "ACCOUNTANT";
-const REQUIRED_PERMISSION_NAMES = ["fee:read", "fee:collect"] as const;
+const REQUIRED_PERMISSION_NAMES = [
+    "fee:read",
+    "fee:collect",
+    "finance:read",
+    "finance:create",
+] as const;
 
 async function main() {
     const tenantSlug = process.env.ACCOUNTANT_TENANT_SLUG?.trim();
@@ -73,6 +78,16 @@ async function main() {
             name: "fee:collect",
             resource: "fee",
             action: "collect",
+        },
+        {
+            name: "finance:read",
+            resource: "finance",
+            action: "read",
+        },
+        {
+            name: "finance:create",
+            resource: "finance",
+            action: "create",
         },
     ];
 
@@ -230,7 +245,7 @@ async function main() {
     console.log("Accountant provisioning completed.");
     console.log(`School: ${tenant.schoolName}`);
     console.log(
-        `Role: ${ACCOUNTANT_ROLE_NAME} (fee:read, fee:collect)`
+        `Role: ${ACCOUNTANT_ROLE_NAME} (fee:read, fee:collect, finance:read, finance:create)`
     );
     console.log(`User: ${email} (${createdUser ? "created" : "existing"})`);
     process.exit(0);
