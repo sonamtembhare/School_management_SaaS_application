@@ -7,6 +7,9 @@ import {
     getSchoolById,
     createSchool,
     updateSchool,
+    getSchoolAccounts,
+    createSchoolAccount,
+    resetSchoolAccountPassword,
 } from "../controllers/super-admin.controller.js";
 import { authMiddleware } from "../middleware/auth.middleware.js";
 import { authSuperAdminMiddleware } from "../middleware/super-admin.middleware.js";
@@ -76,4 +79,7 @@ router.get("/schools", authMiddleware, authSuperAdminMiddleware, listSchools);
 router.post("/schools", authMiddleware, authSuperAdminMiddleware, createSchool);
 router.put("/schools/:id", authMiddleware, authSuperAdminMiddleware, updateSchool);
 router.get("/schools/:id", authMiddleware, authSuperAdminMiddleware, getSchoolById);
+router.get("/schools/:id/accounts", authMiddleware, authSuperAdminMiddleware, getSchoolAccounts);
+router.post("/schools/:id/accounts", authMiddleware, authSuperAdminMiddleware, createSchoolAccount);
+router.post("/schools/:id/accounts/:userId/reset-password", authMiddleware, authSuperAdminMiddleware, resetSchoolAccountPassword);
 export default router;

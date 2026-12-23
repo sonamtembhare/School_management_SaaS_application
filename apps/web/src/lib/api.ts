@@ -48,6 +48,26 @@ export type CreateSchoolPayload = {
     pincode?: string;
     adminPassword: string;
 };
+export type SchoolAccountRole = "SCHOOL_OWNER" | "ACCOUNTANT";
+export type SchoolAccount = {
+    id: string;
+    name: string;
+    email: string;
+    isActive: boolean;
+    roles: string[];
+};
+export type CreateSchoolAccountPayload = {
+    schoolId: string;
+    role: SchoolAccountRole;
+    name?: string;
+    email: string;
+    password: string;
+};
+export type ResetSchoolAccountPasswordPayload = {
+    schoolId: string;
+    userId: string;
+    password: string;
+};
 
 
 // --------------------------------------------------
@@ -2185,6 +2205,45 @@ export const superAdminApi = createApi({
             }),
             invalidatesTags: ["Schools"],
         }),
+        getSchoolAccounts: builder.query<SchoolAccount[], string>({
+            query: (schoolId) =>
+                `/api/super-admin/schools/${schoolId}/accounts`,
+            transformResponse: (response: {
+                success: boolean;
+                data: SchoolAccount[];
+            }) => response.data,
+            providesTags: ["Schools"],
+        }),
+        createSchoolAccount: builder.mutation<
+            ApiResponse<{
+                userId: string;
+                name: string;
+                email: string;
+                role: SchoolAccountRole;
+                tenantId: string;
+                tenantSlug: string;
+                created: boolean;
+            }>,
+            CreateSchoolAccountPayload
+        >({
+            query: ({ schoolId, ...body }) => ({
+                url: `/api/super-admin/schools/${schoolId}/accounts`,
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["Schools"],
+        }),
+        resetSchoolAccountPassword: builder.mutation<
+            ApiResponse<{ id: string; email: string }>,
+            ResetSchoolAccountPasswordPayload
+        >({
+            query: ({ schoolId, userId, password }) => ({
+                url: `/api/super-admin/schools/${schoolId}/accounts/${userId}/reset-password`,
+                method: "POST",
+                body: { password },
+            }),
+            invalidatesTags: ["Schools"],
+        }),
     })
 });
 
@@ -2197,4 +2256,7 @@ export const {
     useGetSchoolByIdQuery,
     useCreateSchoolMutation,
     useUpdateSchoolMutation,
+    useGetSchoolAccountsQuery,
+    useCreateSchoolAccountMutation,
+    useResetSchoolAccountPasswordMutation,
 } = superAdminApi;
